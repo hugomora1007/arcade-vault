@@ -878,6 +878,23 @@ a { color: inherit; text-decoration: none; }
 .player-menu .skin-opt { flex: 1; padding: 14px 8px; }
 .pm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+/* ===== layout móvil del player (solo con puntero táctil) =====
+   Durante la partida solo quedan la barra compacta, el canvas y el mando. */
+@media (pointer: coarse) {
+  body:has(.av-player) .av-nav,
+  body:has(.av-player) .av-footer,
+  body:has(.av-player) .crt-bottom { display: none; }
+  /* .av-main sube la especificidad sobre el .av-player del @media (max-width: 720px) */
+  .av-main .av-player { margin: 8px auto; padding: 0 8px 16px; }
+  .crt { padding: 10px; border-radius: 20px; }
+  .crt-screen, .touch-pad {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
 /* fake in-screen game */
 .game-arena {
   position: absolute; inset: 0;
