@@ -981,6 +981,7 @@ a { color: inherit; text-decoration: none; }
 }
 .modal .input-row input {
   flex: 1;
+  min-width: 0;
   height: 44px;
   padding: 0 12px;
   background: var(--bg);
@@ -989,6 +990,12 @@ a { color: inherit; text-decoration: none; }
   font-family: var(--mono);
 }
 .modal .input-row input:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,245,255,0.35); }
+/* táctil: el botón de guardar baja bajo el input, a todo el ancho */
+@media (pointer: coarse) {
+  .modal .input-row { flex-wrap: wrap; }
+  .modal .input-row input { flex-basis: 100%; }
+  .modal .input-row .btn { flex: 1 1 100%; }
+}
 .modal .input-row input[aria-invalid="true"] { border-color: var(--magenta); box-shadow: 0 0 10px rgba(255,0,110,0.35); }
 .modal .save-error {
   margin: 0 0 12px;
