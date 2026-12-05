@@ -1,3 +1,4 @@
+import type { GameAction } from "@/lib/games/registry";
 import type { SkinId } from "@/lib/games/skins";
 export type AsteroidsPhase = "playing" | "dead" | "gameover";
 
@@ -25,6 +26,8 @@ export interface AsteroidsEngine {
   end(): void;
   /** Cambia la paleta en caliente, sin reiniciar la partida. */
   setSkin(skin: SkinId): void;
+  /** Entrada lógica (teclado y mando táctil): ← → girar, ↑ empuje, A disparo. */
+  input(action: GameAction, pressed: boolean): void;
   /** Cancela el requestAnimationFrame y elimina los listeners. */
   destroy(): void;
 }
