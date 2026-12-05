@@ -1,3 +1,4 @@
+import type { GameAction } from "@/lib/games/registry";
 import type { SkinId } from "@/lib/games/skins";
 export type TetrisPhase = "playing" | "gameover";
 export interface TetrisSnapshot {
@@ -26,6 +27,8 @@ export interface TetrisEngine {
   destroy(): void;
   /** Cambia la paleta en caliente, sin reiniciar la partida. */
   setSkin(skin: SkinId): void;
+  /** Entrada lógica (teclado y mando táctil): ← → ↓ mover, ↑/A rotar, B caída rápida. */
+  input(action: GameAction, pressed: boolean): void;
 }
 /** Matriz de una pieza: 0 = vacío, 1–7 = índice de color. */
 export type Shape = number[][];
