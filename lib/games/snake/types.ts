@@ -1,3 +1,4 @@
+import type { GameAction } from "@/lib/games/registry";
 import type { SkinId } from "@/lib/games/skins";
 export type SnakePhase = "playing" | "won" | "gameover";
 export interface SnakeSnapshot {
@@ -23,6 +24,8 @@ export interface SnakeEngine {
   end(): void;
   /** Cambia el skin en caliente sin reiniciar la partida. */
   setSkin(skin: SkinId): void;
+  /** Entrada lógica (teclado y mando táctil); solo usa la cruceta. */
+  input(action: GameAction, pressed: boolean): void;
   /** Cancela el requestAnimationFrame y elimina los listeners. */
   destroy(): void;
 }
