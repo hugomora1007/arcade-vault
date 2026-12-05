@@ -3,8 +3,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import type { Game } from "@/lib/games";
+import TouchPad from "@/components/touch-pad";
 import {
   REAL_GAMES,
+  type GameAction,
   type GameEngine,
   type GameSnapshot,
 } from "@/lib/games/registry";
@@ -67,6 +69,10 @@ export default function GamePlayer({
     : 1 + Math.floor(fakeScore / POINTS_PER_LEVEL);
   const handleReady = useCallback((engine: GameEngine) => {
     engineRef.current = engine;
+  }, []);
+  // Mando táctil → misma entrada lógica que el teclado.
+  const handleAction = useCallback((action: GameAction, pressed: boolean) => {
+    engineRef.current?.input?.(action, pressed);
   }, []);
   const handleGameOver = useCallback(() => {
     setPaused(false);
@@ -251,6 +257,13 @@ export default function GamePlayer({
           <span>CARGA · 1MB</span>
         </div>
       </div>
+      {realGame && (
+        <TouchPad
+          layout={realGame.touch}
+          onAction={handleAction}
+          disabled={paused || over}
+        />
+      )}
       {over && (
         <div className="modal-bd">
           <div
