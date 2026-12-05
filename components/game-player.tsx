@@ -53,6 +53,8 @@ export default function GamePlayer({
   const [fakeLives, setLives] = useState(INITIAL_LIVES);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
+  // Menú ☰ de la barra compacta (solo visible con puntero táctil).
+  const [menuOpen, setMenuOpen] = useState(false);
   const [name, setName] = useState("INVITADO");
   const [saved, setSaved] = useState(false);
   // Los juegos reales persisten: iniciales propias (3 caracteres) y estado de guardado.
@@ -105,6 +107,20 @@ export default function GamePlayer({
       else engineRef.current?.resume();
     }
   };
+  // Abrir el menú pausa la partida; al cerrarlo sigue en pausa hasta ⏸.
+  const openMenu = () => {
+    if (!paused && !over) togglePause();
+    setMenuOpen(true);
+  };
+  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const endGame = () => {
     if (isReal) engineRef.current?.end();
     else setOver(true);
@@ -115,6 +131,7 @@ export default function GamePlayer({
     setLives(INITIAL_LIVES);
     setPaused(false);
     setOver(false);
+    setMenuOpen(false);
     setSaved(false);
     setSaving(false);
     setSaveError(null);
@@ -156,6 +173,24 @@ export default function GamePlayer({
       setSaving(false);
     }
   };
+  const skinPicker = hasSkins && (
+    <div className="skin-picker" role="group" aria-label="Skin del juego">
+      <span className="skin-picker-label">SKIN</span>
+      {SKIN_IDS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          className={`skin-opt skin-${id}`}
+          aria-pressed={skin === id}
+          // No roba el foco: las teclas siguen llegando al juego.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => changeSkin(id)}
+        >
+          {SKIN_LABELS[id]}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div className="av-player fade-in">
       <div className="player-hud">
@@ -179,24 +214,7 @@ export default function GamePlayer({
             <div className="v">{String(level).padStart(2, "0")}</div>
           </div>
         </div>
-        {hasSkins && (
-          <div className="skin-picker" role="group" aria-label="Skin del juego">
-            <span className="skin-picker-label">SKIN</span>
-            {SKIN_IDS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className={`skin-opt skin-${id}`}
-                aria-pressed={skin === id}
-                // No roba el foco: las teclas siguen llegando al juego.
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => changeSkin(id)}
-              >
-                {SKIN_LABELS[id]}
-              </button>
-            ))}
-          </div>
-        )}
+        {skinPicker}
         <div className="hud-actions">
           <button type="button" className="btn yellow" onClick={togglePause}>
             {paused ? "REANUDAR" : "PAUSA"}
@@ -208,6 +226,70 @@ export default function GamePlayer({
             SALIR
           </Link>
         </div>
+      </div>
+      <div className="player-hud-compact">
+        <div className="hc-stats">
+          <div className="hc-stat">
+            <span className="l">PTS</span>
+            <span className="v">{score.toLocaleString("es-ES")}</span>
+          </div>
+          <div className="hc-stat lives">
+            <span className="l">VIDAS</span>
+            <span className="v">{"♥".repeat(lives) || "—"}</span>
+          </div>
+          <div className="hc-stat level">
+            <span className="l">NIVEL</span>
+            <span className="v">{String(level).padStart(2, "0")}</span>
+          </div>
+        </div>
+        <div className="hc-actions">
+          <button
+            type="button"
+            className="hc-btn hc-pause"
+            aria-label={paused ? "Reanudar" : "Pausar"}
+            onClick={togglePause}
+            disabled={over}
+          >
+            <span className={paused ? "ic ic-play" : "ic ic-pause"} />
+          </button>
+          <button
+            type="button"
+            className="hc-btn hc-end"
+            aria-label="Terminar partida"
+            onClick={endGame}
+            disabled={over}
+          >
+            <span className="ic ic-close" />
+          </button>
+          <button
+            type="button"
+            className="hc-btn hc-menu"
+            aria-label="Menú"
+            aria-expanded={menuOpen}
+            aria-controls="player-menu"
+            onClick={menuOpen ? closeMenu : openMenu}
+          >
+            <span className="ic ic-menu" />
+          </button>
+        </div>
+        {menuOpen && (
+          <div
+            id="player-menu"
+            className="player-menu"
+            role="dialog"
+            aria-label="Menú de la partida"
+          >
+            {skinPicker}
+            <div className="pm-actions">
+              <button type="button" className="btn" onClick={closeMenu}>
+                CERRAR
+              </button>
+              <Link href={`/juegos/${game.id}`} className="btn ghost">
+                SALIR
+              </Link>
+            </div>
+          </div>
+        )}
       </div>
       <div className="crt">
         <div className="crt-screen">

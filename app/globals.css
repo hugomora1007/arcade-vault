@@ -815,6 +815,69 @@ a { color: inherit; text-decoration: none; }
   .touch-btn-a[data-pressed], .touch-btn-b[data-pressed] { transform: none; }
 }
 
+/* ===== HUD compacto + menú ☰ (solo con puntero táctil) ===== */
+.player-hud-compact { display: none; }
+@media (pointer: coarse) {
+  .player-hud { display: none; }
+  .player-hud-compact {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 8px 8px 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    background: var(--bg-2);
+  }
+}
+.hc-stats { display: flex; gap: 16px; min-width: 0; }
+.hc-stat { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hc-stat .l { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; color: var(--ink-faint); }
+.hc-stat .v { font-family: var(--pixel); font-size: 12px; line-height: 1.2; white-space: nowrap; color: var(--cyan); text-shadow: 0 0 6px rgba(0,245,255,0.5); }
+.hc-stat.lives .v { color: var(--magenta); text-shadow: 0 0 6px rgba(255,0,110,0.5); letter-spacing: 0.1em; }
+.hc-stat.level .v { color: var(--yellow); text-shadow: 0 0 6px rgba(245,255,0,0.5); }
+.hc-actions { display: flex; gap: 6px; flex: none; }
+.hc-btn {
+  --c: var(--cyan);
+  --c-rgb: 0, 245, 255;
+  display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0;
+  color: var(--c);
+  background: transparent;
+  border: 1px solid var(--c);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 80ms, box-shadow 80ms;
+}
+.hc-btn:active, .hc-btn[aria-expanded="true"] { background: rgba(var(--c-rgb), 0.16); box-shadow: inset 0 0 10px rgba(var(--c-rgb), 0.4); }
+.hc-btn:focus-visible { outline: 1px solid var(--c); outline-offset: 2px; }
+.hc-btn:disabled { opacity: 0.35; cursor: default; }
+.hc-pause { --c: var(--yellow); --c-rgb: 245, 255, 0; }
+.hc-end { --c: var(--magenta); --c-rgb: 255, 0, 110; }
+/* iconos dibujados en CSS (⏸ ▶ ✕ ☰ salen como emoji en Android) */
+.ic { position: relative; display: block; width: 14px; height: 14px; }
+.ic-pause { background: linear-gradient(to right, currentColor 0 35%, transparent 35% 65%, currentColor 65%); }
+.ic-play { background: currentColor; clip-path: polygon(15% 0, 100% 50%, 15% 100%); }
+.ic-close::before, .ic-close::after { content: ""; position: absolute; left: -1px; right: -1px; top: 6px; height: 2px; background: currentColor; transform: rotate(45deg); }
+.ic-close::after { transform: rotate(-45deg); }
+.ic-menu {
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) top / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) bottom / 100% 2px no-repeat;
+}
+.player-menu {
+  position: absolute; top: calc(100% + 6px); left: -1px; right: -1px; z-index: 20;
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--cyan);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.7), 0 0 14px rgba(0,245,255,0.25);
+}
+.player-menu .skin-picker { display: flex; }
+.player-menu .skin-opt { flex: 1; padding: 14px 8px; }
+.pm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
 /* fake in-screen game */
 .game-arena {
   position: absolute; inset: 0;
