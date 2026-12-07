@@ -42,7 +42,10 @@ export const RELAY_ON = 3;
 export const RELAY_WARN = 0.5;
 export const RELAY_BLINK_HZ = 8;
 /** Desfase de cada grupo que hace ciclo (por índice de grupo). */
-export const RELAY_OFFSETS: Readonly<Record<number, number>> = { 0: 0, 2: 2.25 };
+export const RELAY_OFFSETS: Readonly<Record<number, number>> = {
+  0: 0,
+  2: 2.25,
+};
 
 // Puntuación
 export const POINTS_ROW = 10;
