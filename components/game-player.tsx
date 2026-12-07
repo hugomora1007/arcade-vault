@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import type { Game } from "@/lib/games";
-import TouchPad from "@/components/touch-pad";
+import TouchPad, { useBlockTouchGestures } from "@/components/touch-pad";
 import {
   REAL_GAMES,
   type GameAction,
@@ -46,6 +46,9 @@ export default function GamePlayer({
   // El render de servidor usa el skin por defecto; el guardado se lee en cliente.
   const [skin, setSkin] = useState<SkinId>(DEFAULT_SKIN);
   const engineRef = useRef<GameEngine | null>(null);
+  // Mantener pulsado el canvas no debe seleccionar texto ni abrir menús (iOS).
+  const screenRef = useRef<HTMLDivElement>(null);
+  useBlockTouchGestures(screenRef);
   const [snapshot, setSnapshot] = useState<GameSnapshot>(
     realGame?.initialSnapshot ?? FALLBACK_SNAPSHOT,
   );
@@ -292,7 +295,7 @@ export default function GamePlayer({
         )}
       </div>
       <div className="crt">
-        <div className="crt-screen">
+        <div className="crt-screen" ref={screenRef}>
           {realGame ? (
             <realGame.Canvas
               onReady={handleReady}

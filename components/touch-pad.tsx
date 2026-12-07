@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { GameAction, TouchLayout } from "@/lib/games/registry";
 import {
   TOUCH_REPEAT_DELAY_MS,
@@ -28,6 +28,21 @@ interface Hold {
   interval: number | null;
 }
 /**
+ * Anula los gestos del sistema al mantener pulsado (selección de texto, lupa y
+ * menú copiar/pegar de iOS, que ignora `user-select: none`). Necesita un
+ * listener nativo no pasivo: los de React en `touchstart` son pasivos. Los
+ * Pointer Events del mando se siguen disparando (llegan antes que touchstart).
+ */
+export function useBlockTouchGestures(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const block = (e: TouchEvent) => e.preventDefault();
+    el.addEventListener("touchstart", block, { passive: false });
+    return () => el.removeEventListener("touchstart", block);
+  }, [ref]);
+}
+/**
  * Mando virtual común a todos los juegos reales: cruceta a la izquierda y
  * botones A/B a la derecha. Solo se ve con puntero táctil (CSS).
  */
@@ -40,6 +55,8 @@ export default function TouchPad({
   const holds = useRef(new Map<GameAction, Hold>());
   const onActionRef = useRef(onAction);
   const layoutRef = useRef(layout);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useBlockTouchGestures(rootRef);
   useEffect(() => {
     onActionRef.current = onAction;
     layoutRef.current = layout;
@@ -109,6 +126,7 @@ export default function TouchPad({
   }
   return (
     <div
+      ref={rootRef}
       className="touch-pad"
       data-off={disabled || undefined}
       onContextMenu={(e) => e.preventDefault()}

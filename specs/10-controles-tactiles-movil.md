@@ -1,6 +1,6 @@
 # SPEC 10 — Controles táctiles y layout móvil del player
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 07, SPEC 08, SPEC 09 (motores reales y registro `REAL_GAMES`)
 > **Date:** 2026-12-02
 > **Objective:** Hacer jugables los juegos reales en móviles con pantalla táctil mediante un mando virtual común (cruceta + botones A/B) bajo el canvas, con un layout vertical del player que deja el canvas arriba y una barra de HUD compacta.
