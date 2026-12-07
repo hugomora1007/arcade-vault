@@ -63,10 +63,7 @@ Project subagents live in `.claude/agents/` (loaded at session start; restart af
 
 ## Hooks
 
-`.claude/settings.json` registers a `PostToolUse` hook on `Write|Edit` (`.claude/hooks/format-and-lint.mjs`) that, for every edited file outside `node_modules`, `.next`, `references`, etc.:
-
-1. Removes blank lines in `.ts/.tsx/.js/.jsx/.mjs/.cjs/.css/.json` (kept inside template literals and in Markdown/HTML/YAML). Don't fight this: code in this repo has no blank lines by design.
-2. Runs Prettier `--write`, then `eslint --fix` on JS/TS. A failure exits with code 2 and reports the problems back — fix them before moving on.
+No hooks are active. `.claude/hooks/format-and-lint.mjs` (Prettier + ESLint + blank-line stripping on `Write|Edit`) was an experiment and is no longer registered in `.claude/settings.json`; the script is kept for reference. Format with `npx prettier --write <file>` and `npm run lint` when needed.
 
 ## Architecture
 
