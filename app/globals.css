@@ -888,6 +888,65 @@ a {
   filter: drop-shadow(0 0 6px rgba(0, 245, 255, 0.4));
 }
 
+/* Circuit Runner: placa base con pistas de cobre y el bit cian viajando. */
+.cover-circuit {
+  background:
+    radial-gradient(rgba(184, 115, 51, 0.16) 1px, transparent 1.6px) 0 0 /
+      16px 16px,
+    radial-gradient(circle at 72% 70%, #0c2a20, #05080f 72%);
+}
+.cover-circuit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    /* pads de soldadura */
+    radial-gradient(
+      circle at 55% 30%,
+      transparent 0 3px,
+      #b87333 3px 6px,
+      transparent 6.5px
+    ),
+    radial-gradient(
+      circle at 28% 52%,
+      transparent 0 3px,
+      #b87333 3px 6px,
+      transparent 6.5px
+    ),
+    radial-gradient(
+      circle at 78% 30%,
+      transparent 0 3px,
+      #b87333 3px 6px,
+      transparent 6.5px
+    ),
+    /* estela de señal detrás del bit */
+    linear-gradient(90deg, transparent, #00f5ff) 69% 70% / 16% 3px no-repeat,
+    /* pistas de cobre con codos de 90° */
+    linear-gradient(#b87333, #b87333) 0 30% / 55% 3px no-repeat,
+    linear-gradient(#b87333, #b87333) 55% 50% / 3px 40% no-repeat,
+    linear-gradient(#b87333, #b87333) 100% 70% / 45% 3px no-repeat,
+    linear-gradient(#b87333, #b87333) 0 52% / 28% 3px no-repeat,
+    linear-gradient(#b87333, #b87333) 28% 81.25% / 3px 36% no-repeat,
+    linear-gradient(#b87333, #b87333) 100% 88% / 72% 3px no-repeat,
+    linear-gradient(#b87333, #b87333) 78% 0 / 3px 30% no-repeat,
+    linear-gradient(#b87333, #b87333) 100% 30% / 22% 3px no-repeat;
+  opacity: 0.9;
+}
+.cover-circuit::before {
+  content: "";
+  position: absolute;
+  left: 74%;
+  top: 70%;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: radial-gradient(#00f5ff 0 30%, #e6fbff 34%);
+  box-shadow:
+    0 0 10px #00f5ff,
+    0 0 24px rgba(0, 245, 255, 0.55);
+}
+
 /* ===== detail screen ===== */
 .av-detail {
   display: grid;
