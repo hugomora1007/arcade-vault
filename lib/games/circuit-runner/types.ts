@@ -1,4 +1,5 @@
 import type { GameAction } from "@/lib/games/registry";
+import type { SkinId } from "@/lib/games/skins";
 
 export type CircuitPhase = "playing" | "gameover";
 
@@ -27,6 +28,8 @@ export interface CircuitEngine {
   end(): void;
   /** Entrada lógica (teclado y mando táctil); solo usa la cruceta. */
   input(action: GameAction, pressed: boolean): void;
+  /** Cambia la paleta en caliente sin tocar el estado de la partida. */
+  setSkin(skin: SkinId): void;
   /** Cancela el requestAnimationFrame y elimina los listeners. */
   destroy(): void;
 }
@@ -77,7 +80,7 @@ export interface Bit {
   toRow: number;
 }
 
-/** Todos los colores del juego; `skin-designer` lo convertirá en `SKINS`. */
+/** Todos los colores del juego; cada skin de `skins.ts` define uno. */
 export interface CircuitPalette {
   background: string;
   bus: string;
@@ -100,8 +103,18 @@ export interface CircuitPalette {
   bit: string;
   bitCore: string;
   bitDead: string;
+  /** Contorno del bit: lo separa de pulsos y relés del mismo tono. */
+  bitOutline: string;
   energyHigh: string;
   energyMid: string;
   energyLow: string;
   energyTrack: string;
+  /** `shadowBlur` (px) de los pulsos; máximo 20. */
+  pulseGlow: number;
+  /** `shadowBlur` (px) del bit; máximo 20. */
+  bitGlow: number;
+  /** Scanlines tenues de monitor CRT sobre el canvas. */
+  scanlines: boolean;
+  /** Color de las scanlines (solo si `scanlines`). */
+  scanlineColor: string;
 }

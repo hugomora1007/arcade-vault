@@ -289,7 +289,7 @@ function drawPulse(
 ): void {
   ctx.save();
   ctx.shadowColor = palette.pulse;
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = palette.pulseGlow;
   ctx.fillStyle = palette.pulse;
   ctx.fillRect(x + 3, y + 10, w - 6, CELL - 20);
   ctx.restore();
@@ -350,7 +350,7 @@ export function bitPose(bit: Bit): { col: number; row: number; scale: number } {
   };
 }
 
-/** Rombo 28×28 con núcleo; en rojo durante el destello de muerte. */
+/** Rombo 28×28 con núcleo y contorno; color `bitDead` durante el destello de muerte. */
 export function drawBit(
   ctx: CanvasRenderingContext2D,
   palette: CircuitPalette,
@@ -363,8 +363,14 @@ export function drawBit(
   const size = 28 * scale;
   ctx.save();
   ctx.shadowColor = dead ? palette.bitDead : palette.bitCore;
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = palette.bitGlow;
   drawDiamond(ctx, cx, cy, size, dead ? palette.bitDead : palette.bit);
+  ctx.restore();
+  // Contorno oscuro: separa el bit de la plataforma sobre la que viaja.
+  ctx.save();
+  ctx.strokeStyle = palette.bitOutline;
+  ctx.lineWidth = 2;
+  ctx.stroke();
   ctx.restore();
   if (!dead) drawDiamond(ctx, cx, cy, size * 0.45, palette.bitCore);
 }

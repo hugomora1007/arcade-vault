@@ -1,4 +1,4 @@
-import type { CircuitPalette, LaneSpec } from "./types";
+import type { LaneSpec } from "./types";
 
 export const W = 800;
 export const H = 600;
@@ -95,32 +95,3 @@ export const LANES: readonly LaneSpec[] = [
   { row: 11, kind: "burst", width: 2, count: 3, dir: -1, speed: 1.8 },
   { row: 12, kind: "packet", width: 1, count: 3, dir: 1, speed: 2.2 },
 ];
-
-/** Paleta inicial (fondo oscuro). Única fuente de colores del juego. */
-export const PALETTE: CircuitPalette = {
-  background: "#05080f",
-  bus: "#0b0f1a",
-  busLine: "rgba(0, 245, 255, 0.2)",
-  substrate: "#0a1712",
-  substrateTrace: "rgba(184, 115, 51, 0.3)",
-  sink: "#141d33",
-  sinkFin: "#2a3a5e",
-  wall: "#0d1b2a",
-  portInner: "#02040a",
-  portBorder: "#ffd166",
-  portFilled: "#00f5ff",
-  packet: "#ff2e88",
-  packetHead: "#ffd1e3",
-  burst: "#ffd166",
-  burstGap: "#05080f",
-  pulse: "#00f5ff",
-  relayOn: "#00ff88",
-  relayOff: "rgba(0, 255, 136, 0.25)",
-  bit: "#e6fbff",
-  bitCore: "#00f5ff",
-  bitDead: "#ff3b3b",
-  energyHigh: "#00ff88",
-  energyMid: "#ffd166",
-  energyLow: "#ff3b3b",
-  energyTrack: "#0d1b2a",
-};

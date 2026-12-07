@@ -6,7 +6,6 @@ import {
   INITIAL_LIVES,
   MAX_DT,
   MAX_SCORE,
-  PALETTE,
   POINTS_ENERGY,
   POINTS_PORT,
   POINTS_ROUND,
@@ -35,9 +34,12 @@ import {
   portAt,
 } from "./entities";
 import type { GameAction } from "@/lib/games/registry";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { SKINS } from "./skins";
 import type {
   Bit,
   CircuitCallbacks,
+  CircuitPalette,
   CircuitEngine,
   CircuitPhase,
   CircuitSnapshot,
@@ -83,6 +85,7 @@ const newBit = (): Bit => ({
 export function createCircuitRunnerEngine(
   canvas: HTMLCanvasElement,
   callbacks: CircuitCallbacks,
+  skin: SkinId = DEFAULT_SKIN,
 ): CircuitEngine {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D no disponible");
@@ -114,7 +117,8 @@ export function createCircuitRunnerEngine(
   let rafId: number | null = null;
   let lastTime: number | null = null;
   let lastSnapshot: CircuitSnapshot | null = null;
-  const palette = PALETTE;
+  /** Paleta activa; `setSkin` la cambia en caliente. */
+  let palette: CircuitPalette = SKINS[skin];
 
   // ── Emisión hacia React ────────────────────────────────────────────────────
   function emit(): void {
@@ -302,6 +306,15 @@ export function createCircuitRunnerEngine(
     drawLanes(ctx, palette, lanes, clock);
     drawBit(ctx, palette, bit, deadFlash);
     drawEnergy(ctx, palette, energy / energyFor(level));
+    if (palette.scanlines) drawScanlines(ctx);
+  }
+
+  /** Scanlines tenues de monitor CRT (skin retro). */
+  function drawScanlines(c: CanvasRenderingContext2D): void {
+    c.save();
+    c.fillStyle = palette.scanlineColor;
+    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
+    c.restore();
   }
 
   // ── Input ──────────────────────────────────────────────────────────────────
@@ -394,6 +407,11 @@ export function createCircuitRunnerEngine(
     },
     input(action, pressed) {
       applyAction(action, pressed);
+    },
+    setSkin(next) {
+      // Solo cambia la paleta: el estado de la partida no se toca.
+      palette = SKINS[next];
+      if (!destroyed) draw();
     },
     destroy() {
       destroyed = true;

@@ -89,6 +89,7 @@ export const REAL_GAMES: Record<
   "circuit-runner": {
     Canvas: CircuitRunnerCanvas,
     initialSnapshot: { score: 0, lives: 3, level: 1, phase: "playing" },
+    hasSkins: true,
     touch: { up: {}, down: {}, left: {}, right: {} },
   },
 };
