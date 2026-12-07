@@ -12,11 +12,12 @@ interface TouchPadProps {
   /** true en pausa o tras el fin: ignora toques y suelta lo pulsado. */
   disabled: boolean;
 }
-const DPAD: { action: GameAction; label: string }[] = [
-  { action: "up", label: "Arriba" },
-  { action: "left", label: "Izquierda" },
-  { action: "right", label: "Derecha" },
-  { action: "down", label: "Abajo" },
+/** `path` de cada flecha: los mismos que el Gamepad MK-II de referencia. */
+const DPAD: { action: GameAction; label: string; arrow: string }[] = [
+  { action: "up", label: "Arriba", arrow: "M12 4 L20 16 L4 16 Z" },
+  { action: "left", label: "Izquierda", arrow: "M16 4 L16 20 L4 12 Z" },
+  { action: "right", label: "Derecha", arrow: "M8 4 L20 12 L8 20 Z" },
+  { action: "down", label: "Abajo", arrow: "M4 8 L20 8 L12 20 Z" },
 ];
 const ACTION_BUTTONS: { action: "a" | "b"; letter: string }[] = [
   { action: "b", letter: "B" },
@@ -132,7 +133,7 @@ export default function TouchPad({
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="touch-dpad">
-        {DPAD.map(({ action, label }) => (
+        {DPAD.map(({ action, label, arrow }) => (
           <button
             key={action}
             type="button"
@@ -143,9 +144,15 @@ export default function TouchPad({
             disabled={!layout[action]}
             data-pressed={pressed.has(action) || undefined}
             {...handlers(action)}
-          />
+          >
+            <svg className="touch-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={arrow} fill="currentColor" />
+            </svg>
+          </button>
         ))}
-        <span className="touch-dpad-hub" aria-hidden="true" />
+        <span className="touch-dpad-hub" aria-hidden="true">
+          <span className="touch-dpad-gem" />
+        </span>
       </div>
       <div className="touch-actions">
         {ACTION_BUTTONS.map(({ action, letter }) => {
@@ -164,7 +171,8 @@ export default function TouchPad({
                 data-pressed={pressed.has(action) || undefined}
                 {...handlers(action)}
               >
-                {letter}
+                <span className="touch-ring" aria-hidden="true" />
+                <span className="touch-letter">{letter}</span>
               </button>
               <span className="touch-label" aria-hidden="true">
                 {label ?? " "}

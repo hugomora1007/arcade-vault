@@ -56,13 +56,14 @@ Project subagents live in `.claude/agents/` (loaded at session start; restart af
   - Every game in `REAL_GAMES` must have at least 3 skins: `clasico` (default), `neon`, `retro`; each must look good on the dark theme (dark board bg, WCAG contrast ≥ 3:1 entities / ≥ 4.5:1 canvas text, computed with a script). Simulated games are out of scope.
   - Contract it creates/enforces: `lib/games/skins.ts` (`SkinId`, `DEFAULT_SKIN`, `SKIN_LABELS`, `loadSkin/saveSkin` with key `arcade-vault:skin:<gameId>`), `lib/games/<slug>/skins.ts` (`SKINS: Record<SkinId, Palette>`), `GameEngine.setSkin`, `GameCanvasProps.skin`, skin selector in `game-player.tsx`. Guide: `references/started-games/03-tetris/`.
   - Verifies with lint, `tsc` and Playwright screenshots (`.playwright-mcp/skins/`). Keeps the matrix `references/game-with-themes.md`; memory in `.claude/agent-memory/skin-designer/`. Never touches migrations, DB, mechanics or scoring. «Solo auditar» → report only.
+- **`mobile-porter`** (`.claude/agents/mobile-porter.md`, model `opus`) — audits and fixes how the site looks and works on desktop and in the phone browser (no PWA), **one route at a time: the one the user names** (if none is given it returns the route list with its status and asks which). Use it when the user asks to review mobile, responsive layout or touch controls.
+  - `specs/10-controles-tactiles-movil.md` is the contract for the player on mobile (touch pad, compact HUD, ☰ menu, hidden nav/footer); it never reverts its decisions.
+  - Checks at 390×844 / 360×740 / 844×390 with touch emulated via CDP (`browser_run_code_unsafe`; `browser_resize` alone doesn't match `pointer: coarse`) and 1280×800 desktop: no horizontal overflow, touch targets ≥ 44 px, inputs ≥ 16 px, no console errors, desktop unchanged.
+  - Writes only responsive CSS in `app/globals.css` (no `:root` tokens / `cover-*`), presentational JSX/classes in `components/**` and `app/**`, the matrix `references/mobile-status.md` and memory `.claude/agent-memory/mobile-porter/`. Never engines, mechanics, skins, DB, specs or PWA. Screenshots in `.playwright-mcp/mobile/`. «Solo auditar» → report only.
 
 ## Hooks
 
-`.claude/settings.json` registers a `PostToolUse` hook on `Write|Edit` (`.claude/hooks/format-and-lint.mjs`) that, for every edited file outside `node_modules`, `.next`, `references`, etc.:
-
-1. Removes blank lines in `.ts/.tsx/.js/.jsx/.mjs/.cjs/.css/.json` (kept inside template literals and in Markdown/HTML/YAML). Don't fight this: code in this repo has no blank lines by design.
-2. Runs Prettier `--write`, then `eslint --fix` on JS/TS. A failure exits with code 2 and reports the problems back — fix them before moving on.
+No hooks are active. `.claude/hooks/format-and-lint.mjs` (Prettier + ESLint + blank-line stripping on `Write|Edit`) was an experiment and is no longer registered in `.claude/settings.json`; the script is kept for reference. Format with `npx prettier --write <file>` and `npm run lint` when needed.
 
 ## Architecture
 
