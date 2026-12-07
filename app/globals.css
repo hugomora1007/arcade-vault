@@ -1532,6 +1532,31 @@ a {
   letter-spacing: 0.12em;
   color: var(--ink-dim);
 }
+/* móvil: medidas de la referencia (por encima de 620 px, las grandes) */
+@media (pointer: coarse) and (max-width: 620px) {
+  .touch-pad {
+    gap: 14px;
+    padding: 12px 14px 10px;
+    border-radius: 16px;
+  }
+  .touch-dpad {
+    --dp-size: 46px;
+    --dp-step: 49px;
+    width: 144px;
+    height: 144px;
+  }
+  .touch-dir {
+    border-radius: 8px;
+  }
+  .touch-btn-a,
+  .touch-btn-b {
+    width: 64px;
+    height: 64px;
+  }
+  .touch-actions {
+    gap: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .touch-btn,
   .touch-pad {
