@@ -3,6 +3,7 @@ import AsteroidsCanvas from "@/components/games/asteroids-canvas";
 import ArkanoidCanvas from "@/components/games/arkanoid-canvas";
 import TetrisCanvas from "@/components/games/tetris-canvas";
 import SnakeCanvas from "@/components/games/snake-canvas";
+import CircuitRunnerCanvas from "@/components/games/circuit-runner-canvas";
 import type { SkinId } from "@/lib/games/skins";
 export interface GameSnapshot {
   score: number;
@@ -83,6 +84,11 @@ export const REAL_GAMES: Record<
     Canvas: SnakeCanvas,
     initialSnapshot: { score: 0, lives: 1, level: 1, phase: "playing" },
     hasSkins: true,
+    touch: { up: {}, down: {}, left: {}, right: {} },
+  },
+  "circuit-runner": {
+    Canvas: CircuitRunnerCanvas,
+    initialSnapshot: { score: 0, lives: 3, level: 1, phase: "playing" },
     touch: { up: {}, down: {}, left: {}, right: {} },
   },
 };
