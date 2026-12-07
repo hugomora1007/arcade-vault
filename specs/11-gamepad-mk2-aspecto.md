@@ -1,6 +1,6 @@
 # SPEC 11 — Aspecto del mando táctil «Gamepad MK-II»
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 10 (controles táctiles y layout móvil del player)
 > **Date:** 2026-12-06
 > **Objective:** Rediseñar el mando táctil del player para que se vea igual que el componente de referencia `references/gamepad-assets/` (Gamepad MK-II), sin cambiar su comportamiento, su API ni cuándo aparece.
