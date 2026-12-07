@@ -23,6 +23,7 @@ import {
 import type { Ball, Block, Explosion, Paddle } from "./entities";
 import { LEVELS } from "./levels";
 import { SKINS, type ArkanoidPalette } from "./skins";
+import type { GameAction } from "@/lib/games/registry";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   ArkanoidCallbacks,
@@ -31,7 +32,11 @@ import type {
   ArkanoidSnapshot,
 } from "./types";
 /** Teclas cuyo comportamiento por defecto (scroll) se bloquea. */
-const BLOCKED_KEYS = new Set(["ArrowLeft", "ArrowRight"]);
+/** Teclas que controlan la pala (`e.key`) → acción lógica. */
+const KEY_TO_ACTION: Record<string, GameAction> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
 function isFormField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -216,18 +221,31 @@ export function createArkanoidEngine(
     sheet = next;
   }
   // ── Input ──────────────────────────────────────────────────────────────────
+  /**
+   * Punto único de entrada para teclado y mando táctil. Las acciones son
+   * continuas: pulsar activa el movimiento y soltar lo detiene. Soltar se
+   * acepta siempre para no dejar la pala «pegada».
+   */
+  function applyAction(action: GameAction, pressed: boolean): void {
+    if (action !== "left" && action !== "right") return;
+    if (!pressed) {
+      keys[action] = false;
+      return;
+    }
+    if (destroyed || paused || phase !== "playing") return;
+    keys[action] = true;
+  }
   function onKeyDown(e: KeyboardEvent): void {
     if (isFormField(e.target)) return;
     if (phase !== "playing") return;
-    if (!BLOCKED_KEYS.has(e.key)) return;
+    const action = KEY_TO_ACTION[e.key];
+    if (!action) return;
     e.preventDefault();
-    if (paused) return;
-    if (e.key === "ArrowLeft") keys.left = true;
-    else keys.right = true;
+    applyAction(action, true);
   }
   function onKeyUp(e: KeyboardEvent): void {
-    if (e.key === "ArrowLeft") keys.left = false;
-    else if (e.key === "ArrowRight") keys.right = false;
+    const action = KEY_TO_ACTION[e.key];
+    if (action) applyAction(action, false);
   }
   function onBlur(): void {
     clearKeys();
@@ -307,6 +325,9 @@ export function createArkanoidEngine(
     end() {
       if (destroyed) return;
       finishGame("gameover");
+    },
+    input(action, pressed) {
+      applyAction(action, pressed);
     },
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.

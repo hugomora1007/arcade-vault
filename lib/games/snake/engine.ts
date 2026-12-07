@@ -21,6 +21,7 @@ import {
 } from "./entities";
 import type { Fruit } from "./entities";
 import { SKINS, type SnakePalette } from "./skins";
+import type { GameAction } from "@/lib/games/registry";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   Cell,
@@ -30,7 +31,7 @@ import type {
   SnakePhase,
   SnakeSnapshot,
 } from "./types";
-const KEY_TO_DIR: Record<string, Direction> = {
+const KEY_TO_ACTION: Record<string, GameAction> = {
   ArrowUp: "up",
   KeyW: "up",
   ArrowDown: "down",
@@ -181,15 +182,27 @@ export function createSnakeEngine(
     c.restore();
   }
   // ── Input ──────────────────────────────────────────────────────────────────
+  const ACTION_TO_DIR: Partial<Record<GameAction, Direction>> = {
+    up: "up",
+    down: "down",
+    left: "left",
+    right: "right",
+  };
+  /** Punto único de entrada para teclado y mando táctil. */
+  function applyAction(action: GameAction, pressed: boolean): void {
+    if (destroyed || paused || phase !== "playing") return;
+    if (!pressed) return; // Acción discreta: soltar no hace nada.
+    const dir = ACTION_TO_DIR[action];
+    if (dir) enqueue(dir);
+  }
   function onKeyDown(e: KeyboardEvent): void {
     if (isFormField(e.target)) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
-    const dir = KEY_TO_DIR[e.code];
-    if (!dir) return;
+    const action = KEY_TO_ACTION[e.code];
+    if (!action) return;
     if (phase !== "playing") return;
     e.preventDefault();
-    if (paused) return;
-    enqueue(dir);
+    applyAction(action, true);
   }
   window.addEventListener("keydown", onKeyDown);
   // ── Bucle principal ────────────────────────────────────────────────────────
@@ -263,6 +276,9 @@ export function createSnakeEngine(
     end() {
       if (destroyed) return;
       finishGame("gameover");
+    },
+    input(action, pressed) {
+      applyAction(action, pressed);
     },
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.

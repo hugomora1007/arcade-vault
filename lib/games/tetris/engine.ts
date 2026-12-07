@@ -28,6 +28,7 @@ import {
   rotateCW,
 } from "./entities";
 import { SKINS, type TetrisPalette } from "./skins";
+import type { GameAction } from "@/lib/games/registry";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   Board,
@@ -45,6 +46,15 @@ const BLOCKED_KEYS = new Set([
   "ArrowDown",
   "Space",
 ]);
+/** Teclas del juego (`e.code`) → acción lógica. */
+const KEY_TO_ACTION: Record<string, GameAction> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowDown: "down",
+  ArrowUp: "up",
+  KeyX: "a",
+  Space: "b",
+};
 function isFormField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -175,37 +185,44 @@ export function createTetrisEngine(
     spawn();
   }
   // ── Input ──────────────────────────────────────────────────────────────────
-  function onKeyDown(e: KeyboardEvent): void {
-    if (isFormField(e.target)) return;
-    if (state !== "playing") return;
-    if (BLOCKED_KEYS.has(e.code)) e.preventDefault();
-    if (paused) return;
-    switch (e.code) {
-      case "ArrowLeft":
+  /**
+   * Punto único de entrada para teclado y mando táctil. Todas las acciones
+   * son discretas: actúan en cada pressed=true y soltar no hace nada.
+   */
+  function applyAction(action: GameAction, pressed: boolean): void {
+    if (destroyed || paused || state !== "playing") return;
+    if (!pressed) return;
+    switch (action) {
+      case "left":
         if (!collide(board, current.shape, current.x - 1, current.y)) {
           current.x--;
         }
         break;
-      case "ArrowRight":
+      case "right":
         if (!collide(board, current.shape, current.x + 1, current.y)) {
           current.x++;
         }
         break;
-      case "ArrowDown":
+      case "down":
         softDrop();
         break;
-      case "ArrowUp":
-      case "KeyX":
+      case "up":
+      case "a":
         tryRotate();
         break;
-      case "Space":
+      case "b":
         hardDrop();
         break;
-      default:
-        return;
     }
     if (state === "playing") draw();
     emit();
+  }
+  function onKeyDown(e: KeyboardEvent): void {
+    if (isFormField(e.target)) return;
+    if (state !== "playing") return;
+    if (BLOCKED_KEYS.has(e.code)) e.preventDefault();
+    const action = KEY_TO_ACTION[e.code];
+    if (action) applyAction(action, true);
   }
   window.addEventListener("keydown", onKeyDown);
   // ── Dibujo (sin HUD de plataforma: solo tablero y panel NEXT/LÍNEAS) ───────
@@ -299,6 +316,9 @@ export function createTetrisEngine(
     end() {
       if (destroyed) return;
       finishGame();
+    },
+    input(action, pressed) {
+      applyAction(action, pressed);
     },
     setSkin(nextSkin) {
       // Solo cambia la paleta: el estado de la partida no se toca.

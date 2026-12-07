@@ -21,9 +21,18 @@ import type {
   AsteroidsPhase,
   AsteroidsSnapshot,
 } from "./types";
+import type { GameAction } from "@/lib/games/registry";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
-/** Teclas cuyo comportamiento por defecto (scroll, activar botón) se bloquea. */
-const BLOCKED_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "Space"]);
+/**
+ * Teclas del juego (`e.code`) → acción lógica. También son las teclas cuyo
+ * comportamiento por defecto (scroll, activar botón) se bloquea.
+ */
+const KEY_TO_ACTION: Record<string, GameAction> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  Space: "a",
+};
 function isFormField(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -56,27 +65,51 @@ export function createAsteroidsEngine(
   let lastSnapshot: AsteroidsSnapshot | null = null;
   let palette: AsteroidsPalette = SKINS[skin];
   // ── Input ──────────────────────────────────────────────────────────────────
-  const keys: Record<string, boolean> = {};
-  const justPressed: Record<string, boolean> = {};
-  function pressed(code: string): boolean {
-    const val = justPressed[code] === true;
-    justPressed[code] = false;
+  /** Estado de las acciones mantenidas (girar, empuje, disparo). */
+  const held: Record<GameAction, boolean> = {
+    up: false,
+    down: false,
+    left: false,
+    right: false,
+    a: false,
+    b: false,
+  };
+  /** «Recién pulsado» del disparo: un disparo por pulsación. */
+  let justFired = false;
+  function consumeFire(): boolean {
+    const val = justFired;
+    justFired = false;
     return val;
   }
   function clearInput(): void {
-    for (const k of Object.keys(keys)) keys[k] = false;
-    for (const k of Object.keys(justPressed)) justPressed[k] = false;
+    for (const k of Object.keys(held) as GameAction[]) held[k] = false;
+    justFired = false;
+  }
+  /**
+   * Punto único de entrada para teclado y mando táctil. ← → ↑ son continuas;
+   * A dispara una vez por pulsación. Soltar se acepta siempre para no dejar
+   * acciones «pegadas».
+   */
+  function applyAction(action: GameAction, pressed: boolean): void {
+    if (!pressed) {
+      held[action] = false;
+      return;
+    }
+    if (destroyed || paused || state === "gameover") return;
+    if (action === "a" && !held.a) justFired = true;
+    held[action] = true;
   }
   function onKeyDown(e: KeyboardEvent): void {
     if (isFormField(e.target)) return;
     if (state === "gameover") return;
-    if (BLOCKED_KEYS.has(e.code)) e.preventDefault();
-    if (paused) return;
-    if (!keys[e.code]) justPressed[e.code] = true;
-    keys[e.code] = true;
+    const action = KEY_TO_ACTION[e.code];
+    if (!action) return;
+    e.preventDefault();
+    applyAction(action, true);
   }
   function onKeyUp(e: KeyboardEvent): void {
-    keys[e.code] = false;
+    const action = KEY_TO_ACTION[e.code];
+    if (action) applyAction(action, false);
   }
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
@@ -171,12 +204,12 @@ export function createAsteroidsEngine(
       return;
     }
     // Disparar
-    if (pressed("Space")) {
+    if (consumeFire()) {
       bullets.push(...ship.tryShoot());
     }
-    ship.input.left = !!keys["ArrowLeft"];
-    ship.input.right = !!keys["ArrowRight"];
-    ship.input.up = !!keys["ArrowUp"];
+    ship.input.left = held.left;
+    ship.input.right = held.right;
+    ship.input.up = held.up;
     ship.update(dt);
     bullets.forEach((b) => b.update(dt));
     asteroids.forEach((a) => a.update(dt));
@@ -305,6 +338,9 @@ export function createAsteroidsEngine(
       clearInput();
       emit();
       callbacks.onGameOver(score);
+    },
+    input(action, pressed) {
+      applyAction(action, pressed);
     },
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.
