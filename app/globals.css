@@ -1316,11 +1316,6 @@ a {
     transform 80ms,
     opacity 160ms;
 }
-.touch-btn:disabled {
-  opacity: 0.28;
-  cursor: default;
-  box-shadow: none;
-}
 
 /* cruceta: cuatro botones sueltos alrededor de un hub con gema
    (--dp-size: lado de cada botón; --dp-step: desplazamiento hasta el centro) */
@@ -1525,6 +1520,34 @@ a {
   opacity: 1;
   transform: scale(1.08);
 }
+/* botones sin uso en el juego: grises, sin glow, sin relieve ni anillo */
+.touch-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+  color: var(--ink-faint);
+  box-shadow: none;
+  transform: none;
+}
+.touch-btn-a:disabled,
+.touch-btn-b:disabled {
+  --ab-mid: rgba(74, 79, 112, 0.35);
+  --ab-deep: rgba(20, 20, 30, 0.95);
+  --ab-glow: transparent;
+}
+.touch-btn:disabled .touch-letter {
+  color: var(--ink-faint);
+  text-shadow: none;
+}
+.touch-btn:disabled .touch-ring {
+  display: none;
+}
+.touch-btn:disabled .touch-arrow {
+  filter: none;
+}
+/* pausa / fin de partida: la gema deja de pulsar */
+.touch-pad[data-off] .touch-dpad-gem {
+  animation: none;
+}
 .touch-label {
   min-height: 14px;
   font-family: var(--mono);
@@ -1558,10 +1581,20 @@ a {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .touch-pad,
   .touch-btn,
-  .touch-pad {
+  .touch-dir,
+  .touch-btn-a,
+  .touch-btn-b,
+  .touch-arrow,
+  .touch-ring {
     transition: none;
   }
+  .touch-dpad-gem {
+    animation: none;
+  }
+  /* sin hundimiento al pulsar; el glow se mantiene */
+  .touch-dir[data-pressed],
   .touch-btn-a[data-pressed],
   .touch-btn-b[data-pressed] {
     transform: none;
