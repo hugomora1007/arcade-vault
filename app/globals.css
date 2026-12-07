@@ -1322,88 +1322,106 @@ a {
   box-shadow: none;
 }
 
-/* cruceta: cruz de 3×3 celdas */
+/* cruceta: cuatro botones sueltos alrededor de un hub con gema
+   (--dp-size: lado de cada botón; --dp-step: desplazamiento hasta el centro) */
 .touch-dpad {
-  --cell: 52px;
-  display: grid;
-  grid-template-columns: repeat(3, var(--cell));
-  grid-template-rows: repeat(3, var(--cell));
+  --dp-size: 50px;
+  --dp-step: 53px;
+  position: relative;
+  width: 156px;
+  height: 156px;
   flex: none;
 }
 .touch-dir {
-  background: var(--bg-3);
-  border: 1px solid var(--line);
+  position: absolute;
+  width: var(--dp-size);
+  height: var(--dp-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-dim);
+  background: linear-gradient(180deg, #1a1a25, #0a0a12);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  box-shadow:
+    0 4px 0 #050507,
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 80ms,
+    box-shadow 140ms,
+    color 140ms,
+    border-color 140ms,
+    background 140ms,
+    opacity 160ms;
 }
 .touch-dir-up {
-  grid-area: 1 / 2;
-  border-bottom: 0;
-  border-radius: 8px 8px 0 0;
-}
-.touch-dir-left {
-  grid-area: 2 / 1;
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
-}
-.touch-dir-right {
-  grid-area: 2 / 3;
-  border-left: 0;
-  border-radius: 0 8px 8px 0;
+  top: 0;
+  left: var(--dp-step);
 }
 .touch-dir-down {
-  grid-area: 3 / 2;
-  border-top: 0;
-  border-radius: 0 0 8px 8px;
+  bottom: 0;
+  left: var(--dp-step);
 }
-.touch-dpad-hub {
-  grid-area: 2 / 2;
-  background: var(--bg-3);
-  border-top: 1px solid var(--line-2);
-  border-bottom: 1px solid var(--line-2);
+.touch-dir-left {
+  left: 0;
+  top: var(--dp-step);
 }
-.touch-dpad-hub::before {
-  content: "";
-  display: block;
-  width: 14px;
-  height: 14px;
-  margin: calc((var(--cell) - 14px) / 2) auto 0;
-  border-radius: 50%;
-  background: #050507;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+.touch-dir-right {
+  right: 0;
+  top: var(--dp-step);
 }
-/* flecha dibujada con clip-path (evita depender de glifos ▲) */
-.touch-dir::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 16px;
-  height: 12px;
-  background: var(--cyan);
-  opacity: 0.7;
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
-  transition:
-    opacity 80ms,
-    filter 80ms;
-}
-.touch-dir-down::before {
-  transform: rotate(180deg);
-}
-.touch-dir-left::before {
-  transform: rotate(-90deg);
-}
-.touch-dir-right::before {
-  transform: rotate(90deg);
-}
-.touch-dir:disabled::before {
-  background: var(--ink-faint);
+.touch-arrow {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  transition: filter 140ms;
 }
 .touch-dir[data-pressed] {
-  background: rgba(0, 245, 255, 0.16);
-  box-shadow: inset 0 0 14px rgba(0, 245, 255, 0.35);
+  transform: translateY(3px);
+  color: var(--cyan);
+  background: linear-gradient(180deg, #08161e, #030a0e);
+  border-color: var(--cyan);
+  box-shadow:
+    0 1px 0 #050507,
+    inset 0 0 16px rgba(0, 245, 255, 0.45),
+    0 0 16px rgba(0, 245, 255, 0.5);
 }
-.touch-dir[data-pressed]::before {
-  opacity: 1;
-  filter: drop-shadow(0 0 4px var(--cyan));
+.touch-dir[data-pressed] .touch-arrow {
+  filter: drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 12px var(--cyan));
+}
+.touch-dpad-hub {
+  position: absolute;
+  top: var(--dp-step);
+  left: var(--dp-step);
+  width: var(--dp-size);
+  height: var(--dp-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, #181822 0%, #08080d 80%);
+  border: 1px solid rgba(0, 245, 255, 0.15);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 12px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+.touch-dpad-gem {
+  width: 12px;
+  height: 12px;
+  background: var(--cyan);
+  box-shadow:
+    0 0 10px var(--cyan),
+    inset 0 0 4px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  animation: touch-pulse-led 2s ease-in-out infinite;
+}
+@keyframes touch-pulse-led {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
 }
 
 /* botones de acción: B abajo a la izquierda, A arriba a la derecha */
@@ -1478,7 +1496,6 @@ a {
 }
 @media (prefers-reduced-motion: reduce) {
   .touch-btn,
-  .touch-dir::before,
   .touch-pad {
     transition: none;
   }
