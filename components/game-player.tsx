@@ -99,6 +99,16 @@ export default function GamePlayer({
   }, []);
   // Fase jugando: sin pausa, sin fin y, en los juegos reales, con el motor en «playing».
   const playing = !paused && !over && (!isReal || snapshot.phase === "playing");
+  // Mientras se juega, <html data-playing> congela las animaciones decorativas
+  // (SPEC 13). Se quita en pausa, en fin y al desmontar el player.
+  useEffect(() => {
+    if (!playing) return;
+    const root = document.documentElement;
+    root.dataset.playing = "";
+    return () => {
+      delete root.dataset.playing;
+    };
+  }, [playing]);
   const changeSkin = (next: SkinId) => {
     setSkin(next);
     saveSkin(game.id, next);
