@@ -1250,6 +1250,22 @@ a {
   pointer-events: none;
   mix-blend-mode: multiply;
 }
+/* Medidor de FPS (?fps=1): fuera del canvas y sin eventos. */
+.fps-meter {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 6;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--green);
+  font-family: var(--pixel);
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
+}
 .crt-screen::before {
   content: "";
   position: absolute;
