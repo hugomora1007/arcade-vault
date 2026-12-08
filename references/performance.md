@@ -21,7 +21,7 @@ Matriz viva de SPEC 13 (`specs/13-rendimiento-juegos-movil.md`). Sirve de baseli
   - Móvil: fps ≥ 55 y p95 ≤ 20 ms.
   - Escritorio: fps ≥ 58 y sin empeorar respecto al «antes».
 - **Ventana de Chromium al frente:** Chromium (Playwright con ventana) estrangula el `requestAnimationFrame` a 1–2 fps si su ventana queda tapada. El script llama a `page.bringToFront()` antes de cada repetición y descarta las repeticiones con `worst ≥ 500 ms` y `fps < 20`.
-- **Scripts:** plantilla en `.playwright-mcp/perf/scripts/measure.template.js` (no versionada), lanzada con `browser_run_code_unsafe`.
+- **Scripts:** plantilla en `.playwright-mcp/perf/scripts/measure.template.pw.txt` (no versionada), lanzada con `browser_run_code_unsafe`.
 
 ## Equipo
 
