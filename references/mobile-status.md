@@ -10,7 +10,7 @@ Viewports: móvil vertical 390×844 y 360×740 (táctil), apaisado 844×390 (tá
 | `/about`             | ❓             | ❓       | ❓         | —               | Sin revisar.                                              |
 | `/games`             | ❓             | ❓       | ❓         | —               | Sin revisar.                                              |
 | `/juegos/[id]`       | ❓             | ❓       | ❓         | —               | Sin revisar.                                              |
-| `/juegos/[id]/jugar` | ❓             | ❓       | ❓         | —               | SPEC 10 implementado; pendiente de auditoría del agente. |
+| `/juegos/[id]/jugar` | ✅             | ⚠️       | ✅         | 2026-12-07      | Revisado con `circuit-runner` (+ escritorio de `asteroides`). Arreglado: ⏸ ✕ ☰ a 44 px/8 px, etiquetas PTS/VIDAS/NIVEL 12 px y contraste 6:1, menú ☰ y modal de fin a 48 px, input 16 px + `autoComplete`/`autoCapitalize`. Apaisado: scroll aceptado (SPEC 10), pero canvas y mando bloquean el gesto y solo se desplaza desde los márgenes → spec futuro de layout horizontal. Resto de juegos reales y `rocas` sin re-auditar. |
 | `/salon`             | ❓             | ❓       | ❓         | —               | Sin revisar.                                              |
 | `/auth`              | ❓             | ❓       | ❓         | —               | Sin revisar.                                              |
 

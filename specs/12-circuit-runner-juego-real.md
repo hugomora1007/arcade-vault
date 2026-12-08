@@ -1,6 +1,6 @@
 # SPEC 12 — Circuit Runner como juego real (`circuit-runner`)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 05, SPEC 06, SPEC 07 (registro de juegos reales), SPEC 10 (mando táctil)
 > **Date:** 2026-12-07
 > **Objective:** Crear Circuit Runner, un juego original de cruzar carriles ambientado en una placa base neón, como motor TypeScript con canvas dibujado desde cero, montarlo en `/juegos/circuit-runner/jugar`, añadirlo al catálogo por migración y guardar sus puntuaciones en el leaderboard real.

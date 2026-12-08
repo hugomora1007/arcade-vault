@@ -4,11 +4,11 @@
 
 ## Rutas
 
-_(sin revisiones todavía)_
+- `/juegos/[id]/jugar` · 2026-12-07 · vertical ✅ / apaisado ⚠️ / escritorio ✅ (con circuit-runner) → [player-jugar.md](player-jugar.md)
 
 ## Patrones y problemas recurrentes
 
-_(vacío)_
+- Objetivos táctiles del player a 44–48 px y gap 8; inputs 16 px en coarse; trucos de emulación CDP → [player-jugar.md](player-jugar.md)
 
 ## Decisiones y preferencias del usuario
 
