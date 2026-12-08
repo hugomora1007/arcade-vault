@@ -373,6 +373,10 @@ export default function GamePlayer({
                     maxLength={isReal ? 3 : undefined}
                     placeholder="TUS INICIALES"
                     aria-label="Tus iniciales"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
                     aria-invalid={saveError ? true : undefined}
                     aria-describedby={saveError ? "save-error" : undefined}
                     disabled={saving}
