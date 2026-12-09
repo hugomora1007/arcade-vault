@@ -144,6 +144,7 @@ Antes del paso 1: leer en `node_modules/next/dist/docs/` la guía de Client Comp
 6. **Migración del catálogo.** Crear y aplicar `..._add_game_<id>.sql` con `apply_migration`; el nombre del archivo debe coincidir con la versión que registre Supabase (`list_migrations`). Regenerar `lib/supabase/database.types.ts`. Verificación: `list_tables` muestra el juego, `get_advisors` (security) limpio, `/juegos/<id>` responde 200.
 7. **Guardado y leaderboard.** Comprobar que `saveScore` persiste para `<id>` y que `/salon?juego=<id>` y `/juegos/<id>` muestran la fila; `Partidas` y `Mejor global` se actualizan. Verificación: jugar, guardar `AAA` y confirmar la fila con `execute_sql`.
 8. **Limpieza y responsive.** Sin `document.getElementById`/globales en `lib/games/<id>/`; canvas escala a 375 px sin scroll horizontal. `npm run lint` y `npm run build`.
+9. **Rendimiento (SPEC 13).** Sin `shadowBlur` ni `ctx.filter` por entidad en el frame: glow pre-renderizado en sprites y fondo/scanlines en capas con `lib/games/render-cache.ts`, regenerados en `setSkin`. Verificación: medir `/juegos/<id>/jugar?fps=1` contra `npm run build && npm run start` con el protocolo de `references/performance.md` y añadir la fila del juego a esa matriz.
 
 ---
 
@@ -170,6 +171,8 @@ Comunes:
 - [ ] A 375 px `/juegos/<id>/jugar` no tiene scroll horizontal y el canvas conserva su proporción.
 - [ ] Sin errores de hidratación en `/`, `/games`, `/salon`, `/juegos/<id>`, `/juegos/<id>/jugar`.
 - [ ] `grep` de `document.getElementById`, `window.` (fuera de `engine.ts`), `SERVICE_ROLE` en `lib/games/<id>/`, `app/`, `components/` no devuelve resultados.
+- [ ] `shadowBlur` y `ctx.filter` solo aparecen dentro de callbacks de creación de sprites o capas, nunca en el dibujo de cada frame.
+- [ ] Con `?fps=1`, en el perfil móvil (390×844, táctil, CPU 4×) el juego da fps medio ≥ 55 y p95 ≤ 20 ms en `clasico` y `retro`; en escritorio ≥ 58 fps. Resultado apuntado en `references/performance.md`.
 
 Específicos del juego (booleanos y verificables, derivados del código de referencia):
 

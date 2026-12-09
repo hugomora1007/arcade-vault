@@ -1,6 +1,6 @@
 # SPEC 13 — Rendimiento de los juegos reales en móvil
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 07 (registro de juegos reales), SPEC 10 (controles táctiles y layout móvil), SPEC 12 (Circuit Runner)
 > **Date:** 2026-12-07
 > **Objective:** Medir el rendimiento de los 5 juegos reales en móvil con un medidor de FPS activable por `?fps=1` y dejar todos a ≥ 55 fps de media sin cambiar su aspecto a simple vista.
@@ -161,21 +161,21 @@ Cada paso deja el sistema funcional. Las mediciones siguen el **protocolo de med
 
 ## Acceptance criteria
 
-- [ ] `/juegos/<id>/jugar?fps=1` muestra el overlay de FPS, también con `npm run build && npm run start`. Sin `?fps=1` no aparece ni hay `window.__avFps`.
-- [ ] El overlay está fuera del `<canvas>` y no recibe eventos (`pointer-events: none`).
-- [ ] `references/performance.md` existe y tiene, para los 5 juegos × skins `clasico` y `retro` × perfiles móvil y escritorio: fps medio y p95 **antes** y **después**, el dispositivo o perfil y la fecha.
-- [ ] En el perfil móvil (390×844, táctil, CPU 4×), **cada uno de los 5 juegos** llega a **fps medio ≥ 55** y **p95 ≤ 20 ms**.
-- [ ] En el perfil escritorio, ningún juego empeora respecto al «antes» y todos están a ≥ 58 fps de media.
-- [ ] En los 5 juegos, `grep` no encuentra `shadowBlur` ni `ctx.filter` dentro de las funciones que se ejecutan en cada frame. Solo aparecen dentro de los callbacks de creación de sprites o capas.
-- [ ] `drawBoard` de Circuit Runner no se ejecuta en cada frame: solo al crear el motor y en `setSkin`.
-- [ ] `.crt-screen::after` no tiene `mix-blend-mode`.
-- [ ] Con la partida en marcha, `document.documentElement.dataset.playing` existe y las animaciones decorativas están en `paused`. En pausa, en fin de partida y al salir del player el atributo desaparece y vuelven a animarse.
-- [ ] Las capturas «antes» y «después» de cada juego y skin (`clasico`, `neon`, `retro`) no tienen diferencias visibles a simple vista: mismos colores, glow, scanlines y tamaños.
-- [ ] Cambiar de skin en mitad de la partida sigue funcionando y el nuevo skin se ve bien desde el siguiente frame: la caché se invalida.
-- [ ] La mecánica no cambia: misma puntuación, velocidad y colisiones (comprobado jugando una partida corta de cada juego).
-- [ ] Sin errores en consola en los 5 juegos, ni en móvil ni en escritorio.
-- [ ] `CLAUDE.md` y `.claude/skills/game-spec/game-spec-template.md` incluyen la regla de rendimiento.
-- [ ] `npm run lint` y `npx tsc --noEmit` pasan sin errores.
+- [x] `/juegos/<id>/jugar?fps=1` muestra el overlay de FPS, también con `npm run build && npm run start`. Sin `?fps=1` no aparece ni hay `window.__avFps`.
+- [x] El overlay está fuera del `<canvas>` y no recibe eventos (`pointer-events: none`).
+- [x] `references/performance.md` existe y tiene, para los 5 juegos × skins `clasico` y `retro` × perfiles móvil y escritorio: fps medio y p95 **antes** y **después**, el dispositivo o perfil y la fecha.
+- [x] En el perfil móvil (390×844, táctil, CPU 4×), **cada uno de los 5 juegos** llega a **fps medio ≥ 55** y **p95 ≤ 20 ms**.
+- [x] En el perfil escritorio, ningún juego empeora respecto al «antes» y todos están a ≥ 58 fps de media.
+- [x] En los 5 juegos, `grep` no encuentra `shadowBlur` ni `ctx.filter` dentro de las funciones que se ejecutan en cada frame. Solo aparecen dentro de los callbacks de creación de sprites o capas.
+- [x] `drawBoard` de Circuit Runner no se ejecuta en cada frame: solo al crear el motor y en `setSkin`.
+- [x] `.crt-screen::after` no tiene `mix-blend-mode`.
+- [x] Con la partida en marcha, `document.documentElement.dataset.playing` existe y las animaciones decorativas están en `paused`. En pausa, en fin de partida y al salir del player el atributo desaparece y vuelven a animarse.
+- [x] Las capturas «antes» y «después» de cada juego y skin (`clasico`, `neon`, `retro`) no tienen diferencias visibles a simple vista: mismos colores, glow, scanlines y tamaños.
+- [x] Cambiar de skin en mitad de la partida sigue funcionando y el nuevo skin se ve bien desde el siguiente frame: la caché se invalida.
+- [x] La mecánica no cambia: misma puntuación, velocidad y colisiones (comprobado jugando una partida corta de cada juego).
+- [x] Sin errores en consola en los 5 juegos, ni en móvil ni en escritorio.
+- [x] `CLAUDE.md` y `.claude/skills/game-spec/game-spec-template.md` incluyen la regla de rendimiento.
+- [x] `npm run lint` y `npx tsc --noEmit` pasan sin errores.
 
 ---
 

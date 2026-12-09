@@ -26,7 +26,7 @@ Matriz viva de SPEC 13 (`specs/13-rendimiento-juegos-movil.md`). Sirve de baseli
 ## Equipo
 
 - **Playwright:** Chromium 158 con ventana, en Windows 11, sobre un Intel Core i7-1065G7 con GPU integrada.
-- **Móvil real:** pendiente (paso 10 de SPEC 13).
+- **Móvil real:** teléfono del usuario en la misma Wi‑Fi, contra `next start -p 3100` del PC (2026-12-08). Valores leídos del overlay tras 10–20 s de partida; no hay «antes» porque no se midió en el teléfono antes del spec.
 
 ## Resultados
 
@@ -34,43 +34,47 @@ Formato de cada celda: `fps medio / p95 (ms)`. ✅ cumple el objetivo del perfil
 
 ### Móvil (390×844, táctil, CPU 4×)
 
-| Juego            | Skin      | Antes (2026-12-07) | Después | Estado |
+| Juego            | Skin      | Antes (2026-12-07) | Después (2026-12-08) | Estado |
 | ---------------- | --------- | ------------------ | ------- | ------ |
-| `asteroides` | `clasico` | 57.1 / 17.0 ✅ | 57.7 / 16.9 (paso 8) | ✅ |
-| `asteroides` | `retro` | 56.6 / 16.9 ✅ | 57.2 / 16.8 (paso 8) | ✅ |
-| `tetris` | `clasico` | 56.5 / 16.9 ✅ | 56.4 / 17.0 (paso 6) | ✅ |
-| `tetris` | `retro` | 55.3 / 33.2 ❌ | 57.8 / 16.9 (paso 6) | ✅ |
-| `arkanoid` | `clasico` | 46.2 / 33.4 ❌ | 56.7 / 16.9 (paso 9) | ✅ |
-| `arkanoid` | `retro` | 44.5 / 33.4 ❌ | 56.7 / 16.8 (paso 9) | ✅ |
-| `snake` | `clasico` | 54.7 / 33.3 ❌ | 58.0 / 16.9 (paso 7) | ✅ |
-| `snake` | `retro` | 51.2 / 33.4 ❌ | 57.1 / 16.9 (paso 7) | ✅ |
-| `circuit-runner` | `clasico` | 54.7 / 33.2 ❌     | 57.4 / 16.8 (paso 5) | ✅ |
-| `circuit-runner` | `retro`   | 50.6 / 33.4 ❌     | 57.2 / 16.8 (paso 5) | ✅ |
+| `asteroides` | `clasico` | 57.1 / 17.0 ✅ | 57.8 / 16.8 | ✅ |
+| `asteroides` | `retro` | 56.6 / 16.9 ✅ | 57.7 / 16.8 | ✅ |
+| `tetris` | `clasico` | 56.5 / 16.9 ✅ | 57.9 / 16.9 | ✅ |
+| `tetris` | `retro` | 55.3 / 33.2 ❌ | 57.4 / 16.9 | ✅ |
+| `arkanoid` | `clasico` | 46.2 / 33.4 ❌ | 57.6 / 16.9 | ✅ |
+| `arkanoid` | `retro` | 44.5 / 33.4 ❌ | 56.7 / 16.8 | ✅ |
+| `snake` | `clasico` | 54.7 / 33.3 ❌ | 57.8 / 16.9 | ✅ |
+| `snake` | `retro` | 51.2 / 33.4 ❌ | 57.8 / 16.8 | ✅ |
+| `circuit-runner` | `clasico` | 54.7 / 33.2 ❌ | 57.9 / 16.9 | ✅ |
+| `circuit-runner` | `retro` | 50.6 / 33.4 ❌ | 57.7 / 16.8 | ✅ |
 
 ### Escritorio (1280×800, sin throttling)
 
-| Juego            | Skin      | Antes (2026-12-07) | Después | Estado |
+| Juego            | Skin      | Antes (2026-12-07) | Después (2026-12-08) | Estado |
 | ---------------- | --------- | ------------------ | ------- | ------ |
-| `asteroides` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 8) | ✅ |
-| `asteroides` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 8) | ✅ |
-| `tetris` | `clasico` | 59.9 / 16.8 ✅ | 60.0 / 16.9 (paso 6) | ✅ |
-| `tetris` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 6) | ✅ |
-| `arkanoid` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 9) | ✅ |
-| `arkanoid` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 9) | ✅ |
-| `snake` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 7) | ✅ |
-| `snake` | `retro` | 59.9 / 16.8 ✅ | 59.9 / 16.8 (paso 7) | ✅ |
-| `circuit-runner` | `clasico` | 51.8 / 17.3 ❌     | 60.0 / 16.8 (paso 5) | ✅ |
-| `circuit-runner` | `retro`   | 52.0 / 17.1 ❌     | 60.0 / 16.8 (paso 5) | ✅ |
+| `asteroides` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 | ✅ |
+| `asteroides` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 | ✅ |
+| `tetris` | `clasico` | 59.9 / 16.8 ✅ | 60.0 / 16.8 | ✅ |
+| `tetris` | `retro` | 60.0 / 16.8 ✅ | 59.9 / 16.8 | ✅ |
+| `arkanoid` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.9 | ✅ |
+| `arkanoid` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 | ✅ |
+| `snake` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.9 | ✅ |
+| `snake` | `retro` | 59.9 / 16.8 ✅ | 60.0 / 16.8 | ✅ |
+| `circuit-runner` | `clasico` | 51.8 / 17.3 ❌ | 60.0 / 16.9 | ✅ |
+| `circuit-runner` | `retro` | 52.0 / 17.1 ❌ | 60.0 / 16.8 | ✅ |
 
 ### Móvil real (`npm run build && npm run start`, `?fps=1`)
 
 | Juego            | Dispositivo | Antes | Después | Fecha |
 | ---------------- | ----------- | ----- | ------- | ----- |
-| `circuit-runner` | —           | —     | —       | —     |
+| `circuit-runner` | Móvil del usuario (modelo sin anotar) | — | 60 / 17 ✅ | 2026-12-08 |
+| `tetris` | Móvil del usuario (modelo sin anotar) | — | 60 / 17 ✅ | 2026-12-08 |
+| `snake` | Móvil del usuario (modelo sin anotar) | — | 60 / 17 ✅ | 2026-12-08 |
+| `asteroides` | Móvil del usuario (modelo sin anotar) | — | 61 / 19 ✅ | 2026-12-08 |
+| `arkanoid` | Móvil del usuario (modelo sin anotar) | — | 60 / 18 ✅ | 2026-12-08 |
 
 ## Notas de la optimización
 
-Las cifras «después» con «(paso N)» son mediciones intermedias tomadas al terminar ese paso de SPEC 13. Incluyen también la capa CSS del paso 4. El paso 10 repite el protocolo en los 5 juegos y deja las cifras definitivas.
+Las cifras «después» son las de la tanda final del paso 10 (2026-12-08): los 5 juegos medidos seguidos con el build final, sin repeticiones descartadas. Las mediciones intermedias de cada paso están en las notas de abajo.
 
 - **Circuit Runner (paso 5, 2026-12-07):**
   - **Capa estática:** el tablero, la pared y los puertos vacíos están en una capa; `drawBoard` solo se ejecuta al crear el motor y en `setSkin`.
