@@ -12,6 +12,12 @@ import {
   ROWS,
   W,
 } from "./constants";
+import {
+  createGlowSprite,
+  createLayer,
+  type Sprite,
+  type SpriteCache,
+} from "@/lib/games/render-cache";
 import type { TetrisPalette } from "./skins";
 import type { Board, Piece, Shape } from "./types";
 export function createBoard(): Board {
@@ -75,11 +81,40 @@ export function ghostY(board: Board, piece: Piece): number {
   return gy;
 }
 /**
+ * Sprite de una celda de un color: glow, realce y borde de la paleta. Con
+ * `glow: 0` (clásico) el sprite no lleva margen ni sombra.
+ */
+function cellSprite(
+  cache: SpriteCache,
+  color: string,
+  colorIndex: number,
+  size: number,
+  palette: TetrisPalette,
+): Sprite {
+  return cache.get(`cell:${colorIndex}:${size}`, () =>
+    createGlowSprite(size, size, palette.glow, (c) => {
+      c.shadowColor = color;
+      c.fillStyle = color;
+      c.fillRect(1, 1, size - 2, size - 2);
+      c.shadowBlur = 0;
+      // realce
+      c.fillStyle = palette.highlight;
+      c.fillRect(1, 1, size - 2, 4);
+      if (palette.cellBorder) {
+        c.strokeStyle = palette.cellBorder;
+        c.lineWidth = 2;
+        c.strokeRect(4, 4, size - 8, size - 8);
+      }
+    }),
+  );
+}
+/**
  * Dibuja una celda. (gx, gy) son coordenadas de celda; (ox, oy) el origen en
  * píxeles de la cuadrícula dentro del canvas.
  */
 export function drawBlock(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   gx: number,
   gy: number,
   colorIndex: number,
@@ -94,8 +129,8 @@ export function drawBlock(
   if (!color) return;
   const px = ox + gx * size;
   const py = oy + gy * size;
-  ctx.save();
   if (ghost) {
+    ctx.save();
     // Pieza fantasma: sin glow, translúcida (relleno o contorno según skin).
     ctx.globalAlpha = palette.ghostAlpha;
     if (palette.ghostStyle === "outline") {
@@ -109,43 +144,36 @@ export function drawBlock(
     ctx.restore();
     return;
   }
-  ctx.shadowColor = color;
-  ctx.shadowBlur = palette.glow;
-  ctx.fillStyle = color;
-  ctx.fillRect(px + 1, py + 1, size - 2, size - 2);
-  ctx.shadowBlur = 0;
-  // realce
-  ctx.fillStyle = palette.highlight;
-  ctx.fillRect(px + 1, py + 1, size - 2, 4);
-  if (palette.cellBorder) {
-    ctx.strokeStyle = palette.cellBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(px + 4, py + 4, size - 8, size - 8);
-  }
-  ctx.restore();
+  const s = cellSprite(cache, color, colorIndex, size, palette);
+  ctx.drawImage(s.canvas, px + s.ox, py + s.oy);
 }
-export function drawBackground(
+function drawBackground(
   ctx: CanvasRenderingContext2D,
   palette: TetrisPalette,
 ): void {
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
 }
-/** Scanlines tenues de monitor CRT (skin retro). */
-export function drawScanlines(
-  ctx: CanvasRenderingContext2D,
+/**
+ * Capa estática: fondo y cuadrícula del tablero. Se crea al arrancar el motor
+ * y en `setSkin`; en el frame solo se copia.
+ */
+export function createBackgroundLayer(
   palette: TetrisPalette,
-): void {
-  if (!palette.scanlines) return;
-  ctx.save();
-  ctx.fillStyle = palette.scanlineColor;
-  for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
-  ctx.restore();
+): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => {
+    drawBackground(ctx, palette);
+    drawGrid(ctx, palette);
+  });
 }
-export function drawGrid(
-  ctx: CanvasRenderingContext2D,
-  palette: TetrisPalette,
-): void {
+/** Scanlines tenues de monitor CRT (skin retro), cacheadas en una capa. */
+export function createScanlineLayer(palette: TetrisPalette): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => {
+    ctx.fillStyle = palette.scanlineColor;
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  });
+}
+function drawGrid(ctx: CanvasRenderingContext2D, palette: TetrisPalette): void {
   ctx.strokeStyle = palette.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -163,17 +191,29 @@ export function drawGrid(
 }
 export function drawBoard(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   board: Board,
   palette: TetrisPalette,
 ): void {
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
-      drawBlock(ctx, c, r, board[r][c], BLOCK, palette, BOARD_X, BOARD_Y);
+      drawBlock(
+        ctx,
+        cache,
+        c,
+        r,
+        board[r][c],
+        BLOCK,
+        palette,
+        BOARD_X,
+        BOARD_Y,
+      );
     }
   }
 }
 export function drawGhost(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   board: Board,
   piece: Piece,
   palette: TetrisPalette,
@@ -183,6 +223,7 @@ export function drawGhost(
     for (let c = 0; c < piece.shape[r].length; c++) {
       drawBlock(
         ctx,
+        cache,
         piece.x + c,
         gy + r,
         piece.shape[r][c],
@@ -197,6 +238,7 @@ export function drawGhost(
 }
 export function drawPiece(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   piece: Piece,
   palette: TetrisPalette,
 ): void {
@@ -204,6 +246,7 @@ export function drawPiece(
     for (let c = 0; c < piece.shape[r].length; c++) {
       drawBlock(
         ctx,
+        cache,
         piece.x + c,
         piece.y + r,
         piece.shape[r][c],
@@ -218,6 +261,7 @@ export function drawPiece(
 /** Vista previa NEXT: la pieza centrada en una cuadrícula de 4×4 celdas. */
 export function drawNext(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   next: Piece,
   palette: TetrisPalette,
 ): void {
@@ -230,6 +274,7 @@ export function drawNext(
     for (let c = 0; c < shape[r].length; c++) {
       drawBlock(
         ctx,
+        cache,
         offX + c,
         offY + r,
         shape[r][c],

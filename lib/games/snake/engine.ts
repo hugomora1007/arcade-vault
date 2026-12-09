@@ -13,7 +13,8 @@ import {
 import {
   OPPOSITE,
   Snake,
-  drawBoard,
+  createBoardLayer,
+  createScanlineLayer,
   drawFruit,
   drawSnake,
   inBounds,
@@ -22,6 +23,7 @@ import {
 import type { Fruit } from "./entities";
 import { SKINS, type SnakePalette } from "./skins";
 import type { GameAction } from "@/lib/games/registry";
+import { SpriteCache } from "@/lib/games/render-cache";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   Cell,
@@ -75,6 +77,17 @@ export function createSnakeEngine(
   let lastTime: number | null = null;
   let lastSnapshot: SnakeSnapshot | null = null;
   let palette: SnakePalette = SKINS[skin];
+  // ── Caché de dibujo (SPEC 13): sin shadowBlur ni ctx.filter en el frame ───
+  const sprites = new SpriteCache();
+  let boardLayer: HTMLCanvasElement;
+  let scanlineLayer: HTMLCanvasElement | null;
+  /** Regenera las capas y vacía los sprites; al crear el motor y en `setSkin`. */
+  function buildCaches(): void {
+    sprites.clear();
+    boardLayer = createBoardLayer(palette);
+    scanlineLayer = palette.scanlines ? createScanlineLayer(palette) : null;
+  }
+  buildCaches();
   // ── Emisión hacia React ────────────────────────────────────────────────────
   function emit(): void {
     const snap: SnakeSnapshot = { score, lives: 1, level, phase };
@@ -169,17 +182,10 @@ export function createSnakeEngine(
   function draw(): void {
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    drawBoard(ctx, palette);
-    if (img && loaded && fruit) drawFruit(ctx, img, fruit, palette);
-    drawSnake(ctx, snake, palette);
-    if (palette.scanlines) drawScanlines(ctx);
-  }
-  /** Scanlines tenues de monitor CRT (skin retro). */
-  function drawScanlines(c: CanvasRenderingContext2D): void {
-    c.save();
-    c.fillStyle = palette.scanlineColor;
-    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
-    c.restore();
+    ctx.drawImage(boardLayer, 0, 0);
+    if (img && loaded && fruit) drawFruit(ctx, sprites, img, fruit, palette);
+    drawSnake(ctx, sprites, snake, palette);
+    if (scanlineLayer) ctx.drawImage(scanlineLayer, 0, 0);
   }
   // ── Input ──────────────────────────────────────────────────────────────────
   const ACTION_TO_DIR: Partial<Record<GameAction, Direction>> = {
@@ -283,6 +289,7 @@ export function createSnakeEngine(
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.
       palette = SKINS[next];
+      buildCaches();
       if (!destroyed) draw();
     },
     destroy() {

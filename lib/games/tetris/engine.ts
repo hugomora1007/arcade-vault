@@ -15,13 +15,12 @@ import {
 import {
   collide,
   createBoard,
-  drawBackground,
+  createBackgroundLayer,
+  createScanlineLayer,
   drawBoard,
   drawGhost,
-  drawGrid,
   drawNext,
   drawPiece,
-  drawScanlines,
   ghostY,
   merge,
   randomPiece,
@@ -29,6 +28,7 @@ import {
 } from "./entities";
 import { SKINS, type TetrisPalette } from "./skins";
 import type { GameAction } from "@/lib/games/registry";
+import { SpriteCache } from "@/lib/games/render-cache";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   Board,
@@ -91,6 +91,17 @@ export function createTetrisEngine(
   let destroyed = false;
   let lastSnapshot: TetrisSnapshot | null = null;
   let palette: TetrisPalette = SKINS[skin];
+  // ── Caché de dibujo (SPEC 13): sin shadowBlur ni fondo redibujado en el frame
+  const sprites = new SpriteCache();
+  let backgroundLayer: HTMLCanvasElement;
+  let scanlineLayer: HTMLCanvasElement | null;
+  /** Regenera las capas y vacía los sprites; al crear el motor y en `setSkin`. */
+  function buildCaches(): void {
+    sprites.clear();
+    backgroundLayer = createBackgroundLayer(palette);
+    scanlineLayer = palette.scanlines ? createScanlineLayer(palette) : null;
+  }
+  buildCaches();
   // ── Emisión hacia React ────────────────────────────────────────────────────
   function emit(): void {
     const snap: TetrisSnapshot = {
@@ -240,14 +251,13 @@ export function createTetrisEngine(
   }
   function draw(): void {
     if (!ctx) return;
-    drawBackground(ctx, palette);
-    drawGrid(ctx, palette);
-    drawBoard(ctx, board, palette);
-    drawGhost(ctx, board, current, palette);
-    drawPiece(ctx, current, palette);
-    drawNext(ctx, next, palette);
+    ctx.drawImage(backgroundLayer, 0, 0);
+    drawBoard(ctx, sprites, board, palette);
+    drawGhost(ctx, sprites, board, current, palette);
+    drawPiece(ctx, sprites, current, palette);
+    drawNext(ctx, sprites, next, palette);
     drawPanel();
-    drawScanlines(ctx, palette);
+    if (scanlineLayer) ctx.drawImage(scanlineLayer, 0, 0);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number): void {
@@ -323,6 +333,7 @@ export function createTetrisEngine(
     setSkin(nextSkin) {
       // Solo cambia la paleta: el estado de la partida no se toca.
       palette = SKINS[nextSkin];
+      buildCaches();
       if (!destroyed) draw();
     },
     destroy() {

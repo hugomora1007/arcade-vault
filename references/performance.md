@@ -38,14 +38,14 @@ Formato de cada celda: `fps medio / p95 (ms)`. ✅ cumple el objetivo del perfil
 | ---------------- | --------- | ------------------ | ------- | ------ |
 | `asteroides`     | `clasico` | 57.1 / 17.0 ✅     | —       | —      |
 | `asteroides`     | `retro`   | 56.6 / 16.9 ✅     | —       | —      |
-| `tetris`         | `clasico` | 56.5 / 16.9 ✅     | —       | —      |
-| `tetris`         | `retro`   | 55.3 / 33.2 ❌     | —       | —      |
+| `tetris` | `clasico` | 56.5 / 16.9 ✅ | 56.4 / 17.0 (paso 6) | ✅ |
+| `tetris` | `retro` | 55.3 / 33.2 ❌ | 57.8 / 16.9 (paso 6) | ✅ |
 | `arkanoid`       | `clasico` | 46.2 / 33.4 ❌     | —       | —      |
 | `arkanoid`       | `retro`   | 44.5 / 33.4 ❌     | —       | —      |
-| `snake`          | `clasico` | 54.7 / 33.3 ❌     | —       | —      |
-| `snake`          | `retro`   | 51.2 / 33.4 ❌     | —       | —      |
-| `circuit-runner` | `clasico` | 54.7 / 33.2 ❌     | —       | —      |
-| `circuit-runner` | `retro`   | 50.6 / 33.4 ❌     | —       | —      |
+| `snake` | `clasico` | 54.7 / 33.3 ❌ | 58.0 / 16.9 (paso 7) | ✅ |
+| `snake` | `retro` | 51.2 / 33.4 ❌ | 57.1 / 16.9 (paso 7) | ✅ |
+| `circuit-runner` | `clasico` | 54.7 / 33.2 ❌     | 57.4 / 16.8 (paso 5) | ✅ |
+| `circuit-runner` | `retro`   | 50.6 / 33.4 ❌     | 57.2 / 16.8 (paso 5) | ✅ |
 
 ### Escritorio (1280×800, sin throttling)
 
@@ -53,20 +53,48 @@ Formato de cada celda: `fps medio / p95 (ms)`. ✅ cumple el objetivo del perfil
 | ---------------- | --------- | ------------------ | ------- | ------ |
 | `asteroides`     | `clasico` | 60.0 / 16.8 ✅     | —       | —      |
 | `asteroides`     | `retro`   | 60.0 / 16.8 ✅     | —       | —      |
-| `tetris`         | `clasico` | 59.9 / 16.8 ✅     | —       | —      |
-| `tetris`         | `retro`   | 60.0 / 16.8 ✅     | —       | —      |
+| `tetris` | `clasico` | 59.9 / 16.8 ✅ | 60.0 / 16.9 (paso 6) | ✅ |
+| `tetris` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 6) | ✅ |
 | `arkanoid`       | `clasico` | 60.0 / 16.8 ✅     | —       | —      |
 | `arkanoid`       | `retro`   | 60.0 / 16.8 ✅     | —       | —      |
-| `snake`          | `clasico` | 60.0 / 16.8 ✅     | —       | —      |
-| `snake`          | `retro`   | 59.9 / 16.8 ✅     | —       | —      |
-| `circuit-runner` | `clasico` | 51.8 / 17.3 ❌     | —       | —      |
-| `circuit-runner` | `retro`   | 52.0 / 17.1 ❌     | —       | —      |
+| `snake` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 7) | ✅ |
+| `snake` | `retro` | 59.9 / 16.8 ✅ | 59.9 / 16.8 (paso 7) | ✅ |
+| `circuit-runner` | `clasico` | 51.8 / 17.3 ❌     | 60.0 / 16.8 (paso 5) | ✅ |
+| `circuit-runner` | `retro`   | 52.0 / 17.1 ❌     | 60.0 / 16.8 (paso 5) | ✅ |
 
 ### Móvil real (`npm run build && npm run start`, `?fps=1`)
 
 | Juego            | Dispositivo | Antes | Después | Fecha |
 | ---------------- | ----------- | ----- | ------- | ----- |
 | `circuit-runner` | —           | —     | —       | —     |
+
+## Notas de la optimización
+
+Las cifras «después» con «(paso N)» son mediciones intermedias tomadas al terminar ese paso de SPEC 13. Incluyen también la capa CSS del paso 4. El paso 10 repite el protocolo en los 5 juegos y deja las cifras definitivas.
+
+- **Circuit Runner (paso 5, 2026-12-07):**
+  - **Capa estática:** el tablero, la pared y los puertos vacíos están en una capa; `drawBoard` solo se ejecuta al crear el motor y en `setSkin`.
+  - **Sprites con glow:** uno por anchura de pulso y otro para el bit (normal y `bitDead`).
+  - **Scanlines:** se dibujan con un solo `drawImage`.
+  - **Resultado:** móvil de 54.7 → 57.4 fps (`clasico`) y de 50.6 → 57.2 fps (`retro`), con p95 de unos 33 → 16.8 ms. Escritorio de unos 52 → 60 fps.
+  - **Repetición atípica:** una de las 3 de `retro` en móvil dio 51.2 / 33.4. La mediana queda en 57.2 / 16.8.
+
+- **Tetris (paso 6, 2026-12-07):**
+  - **Sprites de celda:** uno por color (`cell:<color>:<tamaño>`) con el glow, el realce y el borde de la paleta. Con `glow: 0` (`clasico`) el sprite no lleva margen.
+  - **Dibujo:** tablero, pieza y NEXT se pintan con `drawImage`. El fantasma sigue igual, sin glow y translúcido.
+  - **Capas estáticas** (dentro del alcance de SPEC 13 para los 5 motores, aunque el paso 6 no las nombra):
+    - Fondo y cuadrícula en una capa.
+    - Scanlines de `retro` en otra.
+  - **Resultado:** `retro` en móvil de 55.3 / 33.2 → 57.8 / 16.9. `clasico` ya cumplía y se queda igual (56.4 / 17.0, dentro del ruido). Escritorio a 60.
+
+- **Snake (paso 7, 2026-12-08):**
+  - **Sprites con glow:** cuerpo, cabeza y conectores horizontal y vertical.
+  - **Fruta:** un sprite por tipo con el disco, el anillo con glow y el recorte ya filtrado con `palette.fruitFilter`. No queda `ctx.filter` en el frame.
+  - **Capas estáticas:** el damero (300 `fillRect` por frame) y las scanlines.
+  - **Resultado:** móvil de 54.7 → 58.0 fps (`clasico`) y de 51.2 → 57.1 fps (`retro`), con p95 de unos 33 → 16.9 ms. Escritorio sigue a 60.
+  - **Medición con la máquina cargada:** la primera medición salió con la CPU al 100 % (un `find /` de otra sesión, antivirus y apps abiertas) y dio cifras peores que el «antes» también en Asteroides, que no había cambiado. Se descartó. Tras liberar la máquina, Asteroides volvió a 58.1 / 16.8 (control) y se repitió Snake.
+  - **Repetición atípica:** una de las 3 de `retro` en móvil dio 52.0 / 33.3. La mediana queda en 57.1 / 16.9.
+- **Comprobación de la máquina:** antes de cada tanda conviene medir un juego que no se haya tocado como control. Si se aleja más de ±1.5 fps de su «antes», la máquina está cargada y la tanda no vale.
 
 ## Notas del «antes» (2026-12-07)
 

@@ -21,9 +21,15 @@ import {
   ROW_SUBSTRATE_TOP,
   TRACK,
   TRACK_MIN,
+  H,
   W,
   speedFactor,
 } from "./constants";
+import {
+  createGlowSprite,
+  createLayer,
+  type SpriteCache,
+} from "@/lib/games/render-cache";
 import type { Bit, CircuitPalette, Lane, LaneEntity } from "./types";
 
 // ─── Zonas ───────────────────────────────────────────────────────────
@@ -197,16 +203,15 @@ export function drawBoard(
   ctx.setLineDash([]);
 }
 
-/** Fila 0: pared y 5 puertos (rellenos los ocupados). */
-export function drawPorts(
+/** Fila 0: pared y 5 puertos vacíos (parte estática). */
+function drawPortWall(
   ctx: CanvasRenderingContext2D,
   palette: CircuitPalette,
-  filled: readonly boolean[],
 ): void {
   const y = rowY(ROW_PORTS);
   ctx.fillStyle = palette.wall;
   ctx.fillRect(0, y, W, CELL);
-  PORT_COLS.forEach((col, i) => {
+  for (const col of PORT_COLS) {
     const x = col * CELL;
     const w = PORT_WIDTH * CELL;
     ctx.fillStyle = palette.portInner;
@@ -214,15 +219,49 @@ export function drawPorts(
     ctx.strokeStyle = palette.portBorder;
     ctx.lineWidth = 2;
     ctx.strokeRect(x + 3, y + 3, w - 6, CELL - 3);
-    if (filled[i]) {
-      drawDiamond(ctx, x + w / 2, y + CELL / 2 + 2, 22, palette.portFilled);
-    }
+  }
+}
+
+/**
+ * Capa estática del tablero: fondo de todas las zonas, pared y puertos vacíos.
+ * Se crea al arrancar el motor y en `setSkin`; en el frame solo se copia.
+ */
+export function createBoardLayer(palette: CircuitPalette): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => {
+    drawBoard(ctx, palette);
+    drawPortWall(ctx, palette);
+  });
+}
+
+/** Scanlines tenues de monitor CRT (skin retro), cacheadas en una capa. */
+export function createScanlineLayer(
+  palette: CircuitPalette,
+): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => {
+    ctx.fillStyle = palette.scanlineColor;
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  });
+}
+
+/** Fila 0: rombos de los puertos ocupados, sobre la capa estática. */
+export function drawFilledPorts(
+  ctx: CanvasRenderingContext2D,
+  palette: CircuitPalette,
+  filled: readonly boolean[],
+): void {
+  const y = rowY(ROW_PORTS);
+  PORT_COLS.forEach((col, i) => {
+    if (!filled[i]) return;
+    const x = col * CELL;
+    const w = PORT_WIDTH * CELL;
+    drawDiamond(ctx, x + w / 2, y + CELL / 2 + 2, 22, palette.portFilled);
   });
 }
 
 /** Entidades de todos los carriles. `t` es el reloj de juego (s) para los relés. */
 export function drawLanes(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   palette: CircuitPalette,
   lanes: Lane[],
   t: number,
@@ -241,7 +280,7 @@ export function drawLanes(
           drawBurst(ctx, palette, x, y, e.width);
           break;
         case "pulse":
-          drawPulse(ctx, palette, x, y, w);
+          drawPulse(ctx, cache, palette, x, y, e.width);
           break;
         case "relay":
           drawRelay(ctx, palette, x, y, e.width, relayState(e, t), t);
@@ -280,19 +319,24 @@ function drawBurst(
     ctx.fillRect(x + i * CELL - 2, y + 7, 4, CELL - 14);
 }
 
+/** Pulso con glow: un sprite por anchura (2, 3 o 4 casillas). */
 function drawPulse(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   palette: CircuitPalette,
   x: number,
   y: number,
-  w: number,
+  cells: number,
 ): void {
-  ctx.save();
-  ctx.shadowColor = palette.pulse;
-  ctx.shadowBlur = palette.pulseGlow;
-  ctx.fillStyle = palette.pulse;
-  ctx.fillRect(x + 3, y + 10, w - 6, CELL - 20);
-  ctx.restore();
+  const s = cache.get(`pulse:${cells}`, () => {
+    const w = cells * CELL;
+    return createGlowSprite(w, CELL, palette.pulseGlow, (c) => {
+      c.shadowColor = palette.pulse;
+      c.fillStyle = palette.pulse;
+      c.fillRect(3, 10, w - 6, CELL - 20);
+    });
+  });
+  ctx.drawImage(s.canvas, x + s.ox, y + s.oy);
 }
 
 function drawRelay(
@@ -350,9 +394,30 @@ export function bitPose(bit: Bit): { col: number; row: number; scale: number } {
   };
 }
 
+/** Lado del rombo del bit, en px, sin el salto. */
+const BIT_SIZE = 28;
+
+/** Sprite del bit (rombo con glow, contorno y núcleo); `dead` = destello de muerte. */
+function bitSprite(cache: SpriteCache, palette: CircuitPalette, dead: boolean) {
+  return cache.get(dead ? "bit:dead" : "bit", () =>
+    createGlowSprite(BIT_SIZE, BIT_SIZE, palette.bitGlow, (c) => {
+      const m = BIT_SIZE / 2;
+      c.shadowColor = dead ? palette.bitDead : palette.bitCore;
+      drawDiamond(c, m, m, BIT_SIZE, dead ? palette.bitDead : palette.bit);
+      c.shadowBlur = 0;
+      // Contorno oscuro: separa el bit de la plataforma sobre la que viaja.
+      c.strokeStyle = palette.bitOutline;
+      c.lineWidth = 2;
+      c.stroke();
+      if (!dead) drawDiamond(c, m, m, BIT_SIZE * 0.45, palette.bitCore);
+    }),
+  );
+}
+
 /** Rombo 28×28 con núcleo y contorno; color `bitDead` durante el destello de muerte. */
 export function drawBit(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   palette: CircuitPalette,
   bit: Bit,
   dead: boolean,
@@ -360,19 +425,16 @@ export function drawBit(
   const { col, row, scale } = bitPose(bit);
   const cx = col * CELL + CELL / 2;
   const cy = row * CELL + CELL / 2;
-  const size = 28 * scale;
-  ctx.save();
-  ctx.shadowColor = dead ? palette.bitDead : palette.bitCore;
-  ctx.shadowBlur = palette.bitGlow;
-  drawDiamond(ctx, cx, cy, size, dead ? palette.bitDead : palette.bit);
-  ctx.restore();
-  // Contorno oscuro: separa el bit de la plataforma sobre la que viaja.
-  ctx.save();
-  ctx.strokeStyle = palette.bitOutline;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-  if (!dead) drawDiamond(ctx, cx, cy, size * 0.45, palette.bitCore);
+  const s = bitSprite(cache, palette, dead);
+  // El sprite se escala alrededor del centro del rombo para el salto.
+  const half = BIT_SIZE / 2;
+  ctx.drawImage(
+    s.canvas,
+    cx + (s.ox - half) * scale,
+    cy + (s.oy - half) * scale,
+    s.canvas.width * scale,
+    s.canvas.height * scale,
+  );
 }
 
 /** Barra de energía en la fila 14; `ratio` en [0, 1]. */
