@@ -22,6 +22,7 @@ import type {
   AsteroidsSnapshot,
 } from "./types";
 import type { GameAction } from "@/lib/games/registry";
+import { SpriteCache, createLayer } from "@/lib/games/render-cache";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 /**
  * Teclas del juego (`e.code`) → acción lógica. También son las teclas cuyo
@@ -64,6 +65,20 @@ export function createAsteroidsEngine(
   let destroyed = false;
   let lastSnapshot: AsteroidsSnapshot | null = null;
   let palette: AsteroidsPalette = SKINS[skin];
+  // ── Caché de dibujo (SPEC 13): sin shadowBlur en el frame ──────────────────
+  const sprites = new SpriteCache();
+  let scanlineLayer: HTMLCanvasElement | null = null;
+  /** Vacía los sprites y regenera las scanlines; al crear, en `setSkin` y al reiniciar. */
+  function buildCaches(): void {
+    sprites.clear();
+    scanlineLayer = palette.scanlines
+      ? createLayer(W, H, (c) => {
+          c.fillStyle = palette.scanlineColor;
+          for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
+        })
+      : null;
+  }
+  buildCaches();
   // ── Input ──────────────────────────────────────────────────────────────────
   /** Estado de las acciones mantenidas (girar, empuje, disparo). */
   const held: Record<GameAction, boolean> = {
@@ -245,6 +260,8 @@ export function createAsteroidsEngine(
         }
       }
     }
+    // El sprite de cada asteroide destruido se libera con él.
+    for (const a of asteroids) if (a.dead) sprites.delete(a.spriteKey);
     asteroids = asteroids.filter((a) => !a.dead).concat(newAsteroids);
     bullets = bullets.filter((b) => !b.dead);
     // Nave vs asteroide
@@ -265,18 +282,11 @@ export function createAsteroidsEngine(
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, W, H);
     particles.forEach((p) => p.draw(ctx, palette));
-    asteroids.forEach((a) => a.draw(ctx, palette));
-    powerUps.forEach((p) => p.draw(ctx, palette));
-    bullets.forEach((b) => b.draw(ctx, palette));
-    ship.draw(ctx, palette);
-    if (palette.scanlines) drawScanlines(ctx);
-  }
-  /** Scanlines tenues de monitor CRT (skin retro). */
-  function drawScanlines(c: CanvasRenderingContext2D): void {
-    c.save();
-    c.fillStyle = palette.scanlineColor;
-    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
-    c.restore();
+    asteroids.forEach((a) => a.draw(ctx, sprites, palette));
+    powerUps.forEach((p) => p.draw(ctx, sprites, palette));
+    bullets.forEach((b) => b.draw(ctx, sprites, palette));
+    ship.draw(ctx, sprites, palette);
+    if (scanlineLayer) ctx.drawImage(scanlineLayer, 0, 0);
   }
   // ── Bucle principal ────────────────────────────────────────────────────────
   function loop(ts: number): void {
@@ -326,6 +336,7 @@ export function createAsteroidsEngine(
       if (destroyed) return;
       stopLoop();
       initGame();
+      buildCaches();
       paused = false;
       clearInput();
       draw();
@@ -345,6 +356,7 @@ export function createAsteroidsEngine(
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.
       palette = SKINS[next];
+      buildCaches();
       if (!destroyed) draw();
     },
     destroy() {

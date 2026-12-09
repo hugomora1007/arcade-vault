@@ -15,15 +15,16 @@ import {
   createBlocks,
   createExplosion,
   createPaddle,
-  drawBall,
-  drawBlock,
   drawExplosion,
-  drawPaddle,
+  drawGlowBall,
+  drawGlowPaddle,
+  paintBlocksLayer,
 } from "./entities";
 import type { Ball, Block, Explosion, Paddle } from "./entities";
 import { LEVELS } from "./levels";
 import { SKINS, type ArkanoidPalette } from "./skins";
 import type { GameAction } from "@/lib/games/registry";
+import { SpriteCache, createLayer } from "@/lib/games/render-cache";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
   ArkanoidCallbacks,
@@ -54,6 +55,8 @@ export function createArkanoidEngine(
   let ball: Ball = createBall(paddle, LEVELS[0].speed);
   let blocks: Block[] = [];
   let explosions: Explosion[] = [];
+  /** Los ladrillos (o el skin) cambiaron: hay que repintar su capa. */
+  let blocksDirty = true;
   let score = 0;
   let lives = INITIAL_LIVES;
   let level = 1;
@@ -107,6 +110,7 @@ export function createArkanoidEngine(
   function loadLevel(n: number): void {
     level = n;
     blocks = createBlocks(LEVELS[n - 1]);
+    blocksDirty = true;
     explosions = [];
     initBall();
   }
@@ -156,6 +160,7 @@ export function createArkanoidEngine(
       if (!block.alive) continue;
       if (collideAABB(ball, block)) {
         block.alive = false;
+        blocksDirty = true;
         explosions.push(createExplosion(block));
         score += POINTS_PER_BLOCK;
         ball.vy = -ball.vy;
@@ -187,28 +192,20 @@ export function createArkanoidEngine(
   // ── Dibujo (sin HUD ni overlays: los muestra la plataforma) ────────────────
   function draw(): void {
     if (!ctx) return;
-    ctx.fillStyle = palette.background;
-    ctx.fillRect(0, 0, W, H);
-    if (!sheet || !loaded) return;
-    for (const block of blocks) {
-      if (block.alive) drawBlock(ctx, sheet, block);
+    if (!sheet || !loaded) {
+      ctx.fillStyle = palette.background;
+      ctx.fillRect(0, 0, W, H);
+      return;
     }
+    if (blocksDirty) {
+      paintBlocksLayer(blocksLayer, sheet, blocks, palette);
+      blocksDirty = false;
+    }
+    ctx.drawImage(blocksLayer, 0, 0);
     for (const exp of explosions) drawExplosion(ctx, sheet, exp);
-    ctx.save();
-    ctx.shadowBlur = palette.glow;
-    ctx.shadowColor = palette.paddleGlow;
-    drawPaddle(ctx, sheet, paddle);
-    ctx.shadowColor = palette.ballGlow;
-    drawBall(ctx, sheet, ball);
-    ctx.restore();
-    if (palette.scanlines) drawScanlines(ctx);
-  }
-  /** Scanlines tenues de monitor CRT (skin retro). */
-  function drawScanlines(c: CanvasRenderingContext2D): void {
-    c.save();
-    c.fillStyle = palette.scanlineColor;
-    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
-    c.restore();
+    drawGlowPaddle(ctx, sprites, sheet, paddle, palette);
+    drawGlowBall(ctx, sprites, sheet, ball, palette);
+    if (scanlineLayer) ctx.drawImage(scanlineLayer, 0, 0);
   }
   /** Prepara (o recupera de la caché) el spritesheet del skin activo. */
   function applySheet(): void {
@@ -219,7 +216,27 @@ export function createArkanoidEngine(
       sheets.set(palette, next);
     }
     sheet = next;
+    // Pala, pelota y ladrillos salen del spritesheet: se regeneran.
+    sprites.clear();
+    blocksDirty = true;
   }
+  // ── Caché de dibujo (SPEC 13): sin shadowBlur en el frame ──────────────────
+  const sprites = new SpriteCache();
+  let scanlineLayer: HTMLCanvasElement | null = null;
+  /** Fondo + ladrillos vivos; se repinta solo cuando `blocksDirty`. */
+  const blocksLayer = createLayer(W, H, () => {});
+  /** Vacía los sprites y regenera las scanlines; al crear el motor y en `setSkin`. */
+  function buildCaches(): void {
+    sprites.clear();
+    blocksDirty = true;
+    scanlineLayer = palette.scanlines
+      ? createLayer(W, H, (c) => {
+          c.fillStyle = palette.scanlineColor;
+          for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
+        })
+      : null;
+  }
+  buildCaches();
   // ── Input ──────────────────────────────────────────────────────────────────
   /**
    * Punto único de entrada para teclado y mando táctil. Las acciones son
@@ -332,6 +349,7 @@ export function createArkanoidEngine(
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.
       palette = SKINS[next];
+      buildCaches();
       applySheet();
       if (!destroyed) draw();
     },

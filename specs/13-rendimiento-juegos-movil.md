@@ -11,14 +11,14 @@
 
 En el navegador del móvil, Circuit Runner va a tirones y los carriles no se mueven con fluidez. Revisando el código hay causas que se repiten en todos los motores y en la capa común del player:
 
-| Causa                                                                 | Dónde                                                                                                                                                                  |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shadowBlur` en cada entidad y en cada frame                          | `circuit-runner` (cada pulso + bit), `tetris` (cada celda del tablero), `snake` (cada segmento + anillo de la fruta), `asteroids` (`applyGlow`), `arkanoid` (pala y pelota) |
-| `ctx.filter` en cada frame                                            | `snake` (sprite de la fruta, `palette.fruitFilter`)                                                                                                                    |
-| El tablero estático se redibuja entero en cada frame                  | `circuit-runner` (`drawBoard`: sustrato, aletas cada 16 px, líneas discontinuas, pared)                                                                                |
-| Scanlines del skin retro: 150 `fillRect` por frame                    | `circuit-runner`, `arkanoid` (`drawScanlines`)                                                                                                                         |
-| `mix-blend-mode: multiply` sobre un canvas que cambia en cada frame   | `.crt-screen::after` (`app/globals.css`)                                                                                                                               |
-| Animaciones CSS infinitas y `backdrop-filter` vivos durante la partida | rejilla de fondo (`gridscroll`), `.flicker`, `.av-nav` (`backdrop-filter: blur(8px)`), gema del mando (`touch-pulse-led`)                                              |
+| Causa                                                                  | Dónde                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shadowBlur` en cada entidad y en cada frame                           | `circuit-runner` (cada pulso + bit), `tetris` (cada celda del tablero), `snake` (cada segmento + anillo de la fruta), `asteroids` (`applyGlow`), `arkanoid` (pala y pelota) |
+| `ctx.filter` en cada frame                                             | `snake` (sprite de la fruta, `palette.fruitFilter`)                                                                                                                         |
+| El tablero estático se redibuja entero en cada frame                   | `circuit-runner` (`drawBoard`: sustrato, aletas cada 16 px, líneas discontinuas, pared)                                                                                     |
+| Scanlines del skin retro: 150 `fillRect` por frame                     | `circuit-runner`, `arkanoid` (`drawScanlines`)                                                                                                                              |
+| `mix-blend-mode: multiply` sobre un canvas que cambia en cada frame    | `.crt-screen::after` (`app/globals.css`)                                                                                                                                    |
+| Animaciones CSS infinitas y `backdrop-filter` vivos durante la partida | rejilla de fondo (`gridscroll`), `.flicker`, `.av-nav` (`backdrop-filter: blur(8px)`), gema del mando (`touch-pulse-led`)                                                   |
 
 React no es el cuello de botella: los motores solo llaman a `onChange` cuando cambia el snapshot (`emit()` compara score/lives/level/phase).
 
@@ -133,13 +133,13 @@ Cada paso deja el sistema funcional. Las mediciones siguen el **protocolo de med
    - Medir y apuntar el resultado en `references/performance.md`.
 6. **Tetris** (`lib/games/tetris/entities.ts`). Un sprite por color de celda con el glow, el realce y el borde de la paleta. El tablero y la pieza se dibujan con `drawImage`. Se mantiene la rama sin glow de la paleta que ya existe. Medir.
 7. **Snake** (`lib/games/snake/`). Un sprite por segmento (cuerpo y cabeza, con el glow de la paleta) y un sprite de la fruta ya filtrado con `palette.fruitFilter` más el anillo con glow. Así desaparecen `ctx.filter` y `shadowBlur` del frame. Medir.
-8. **Asteroides** (`lib/games/asteroids/`). Un sprite con glow por forma de asteroide (la forma es fija por asteroide), nave y power-ups, dibujado con `translate`/`rotate` + `drawImage`. Las balas y partículas usan un sprite por color. `applyGlow` deja de llamarse en el frame. Medir.
-9. **Arkanoid** (`lib/games/arkanoid/`). Sprites con glow de la pala y de la pelota, y scanlines cacheadas. Medir.
+8. **Asteroides** (`lib/games/asteroids/`). Un sprite con glow por forma de asteroide (la forma es fija por asteroide), nave y power-ups, dibujado con `translate`/`rotate` + `drawImage`. Las balas usan un sprite por color. Las partículas se quedan como líneas sin glow: no usan `shadowBlur` ni `ctx.filter`, así que un sprite no ahorra nada (decisión tomada durante la implementación, 2026-12-08). `applyGlow` deja de llamarse en el frame. Medir.
+9. **Arkanoid** (`lib/games/arkanoid/`). Sprites con glow de la pala y de la pelota, y scanlines cacheadas. Además, una capa con el fondo y los ladrillos vivos que solo se repinta al romper un ladrillo, cargar un nivel o cambiar de skin: sin ella el juego se quedaba en 53–55 fps en móvil (decisión tomada durante la implementación, 2026-12-08). Medir.
 10. **Cierre.**
     - Repetir el protocolo en los 5 juegos y completar la tabla «después».
     - Capturas en `.playwright-mcp/perf/despues/` para compararlas con las de «antes».
     - Prueba en un móvil real con `?fps=1` sobre `npm run build && npm run start`, con el resultado apuntado en la tabla.
-    - Añadir la regla de rendimiento a `CLAUDE.md` (sección *Real games*) y a `game-spec-template.md`: sin `shadowBlur` ni `ctx.filter` por entidad en el frame, fondo estático cacheado y medición con `?fps=1` antes de cerrar.
+    - Añadir la regla de rendimiento a `CLAUDE.md` (sección _Real games_) y a `game-spec-template.md`: sin `shadowBlur` ni `ctx.filter` por entidad en el frame, fondo estático cacheado y medición con `?fps=1` antes de cerrar.
     - `npm run lint` y `npx tsc --noEmit` limpios. Poner el estado en `Implementado`.
 
 ### Protocolo de medición
@@ -181,22 +181,22 @@ Cada paso deja el sistema funcional. Las mediciones siguen el **protocolo de med
 
 ## Decisions taken and discarded
 
-| Decisión                                                                                        | Por qué                                                                                                                                                            |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| ✅ Un spec transversal para los 5 juegos                                                         | Las causas son las mismas (`shadowBlur`, fondo sin cachear, overlay CRT). Arreglarlas juego a juego repetiría el trabajo y la medición.                              |
-| ✅ Glow pre-renderizado en sprites offscreen                                                     | `shadowBlur` aplica un desenfoque gaussiano en cada llamada y es lo más caro en canvas 2D en móvil. Con un sprite se paga una vez y el aspecto es el mismo.          |
-| ✅ Medidor activable con `?fps=1` en cualquier entorno                                           | Los tirones están en el móvil real y contra el build de producción. Un medidor solo de desarrollo no mide lo que importa. Sin el parámetro no se monta nada.        |
-| ✅ Medidor independiente del motor (su propio rAF)                                               | Mide lo que pinta el navegador, no lo que cree el motor. No toca el contrato `GameEngine` ni hace falta repetirlo en 5 motores.                                       |
-| ✅ `?fps=1` leído en `useEffect` y no con `useSearchParams`                                      | Con `cacheComponents`, `useSearchParams` obliga a un `Suspense` extra. El medidor es puramente de cliente.                                                          |
-| ✅ Congelar las animaciones decorativas solo en fase jugando                                     | Durante la partida la vista está en el canvas. En pausa, en fin y fuera del player todo se ve igual que ahora.                                                      |
-| ✅ Quitar `mix-blend-mode` del `.crt-screen::after`                                              | Con un color negro, multiply y la mezcla normal dan el mismo píxel, y la mezcla obliga a recomponer en cada frame del canvas.                                       |
-| ✅ Criterio ≥ 55 fps y p95 ≤ 20 ms con CPU 4×                                                    | Es medible y repetible en Playwright, y una CPU 4× aproxima un móvil de gama media.                                                                                 |
-| ✅ Regla de rendimiento en `CLAUDE.md` y en la plantilla de `/game-spec`                         | Evita que el próximo juego vuelva a meter `shadowBlur` por entidad.                                                                                                 |
-| ❌ Reducir o quitar el glow y las scanlines en `pointer: coarse`                                 | El usuario quiere el mismo aspecto a simple vista. Queda como último recurso en un spec aparte si algún juego no llegara al objetivo.                                |
-| ❌ Bajar la resolución interna del canvas en móvil                                               | Cambia el aspecto (se pierde nitidez).                                                                                                                             |
-| ❌ OffscreenCanvas en un Worker / WebGL                                                          | Es mucha complejidad para un problema que se resuelve con caché en canvas 2D. Cambiaría la arquitectura de los motores.                                             |
-| ❌ Medidor solo en desarrollo                                                                    | No permite medir el móvil real contra producción.                                                                                                                  |
-| ❌ Tabla de resultados dentro del spec                                                           | Se quedaría congelada. `references/performance.md` es una matriz viva que sirve de baseline para los juegos futuros.                                                |
+| Decisión                                                                 | Por qué                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ✅ Un spec transversal para los 5 juegos                                 | Las causas son las mismas (`shadowBlur`, fondo sin cachear, overlay CRT). Arreglarlas juego a juego repetiría el trabajo y la medición.                      |
+| ✅ Glow pre-renderizado en sprites offscreen                             | `shadowBlur` aplica un desenfoque gaussiano en cada llamada y es lo más caro en canvas 2D en móvil. Con un sprite se paga una vez y el aspecto es el mismo.  |
+| ✅ Medidor activable con `?fps=1` en cualquier entorno                   | Los tirones están en el móvil real y contra el build de producción. Un medidor solo de desarrollo no mide lo que importa. Sin el parámetro no se monta nada. |
+| ✅ Medidor independiente del motor (su propio rAF)                       | Mide lo que pinta el navegador, no lo que cree el motor. No toca el contrato `GameEngine` ni hace falta repetirlo en 5 motores.                              |
+| ✅ `?fps=1` leído en `useEffect` y no con `useSearchParams`              | Con `cacheComponents`, `useSearchParams` obliga a un `Suspense` extra. El medidor es puramente de cliente.                                                   |
+| ✅ Congelar las animaciones decorativas solo en fase jugando             | Durante la partida la vista está en el canvas. En pausa, en fin y fuera del player todo se ve igual que ahora.                                               |
+| ✅ Quitar `mix-blend-mode` del `.crt-screen::after`                      | Con un color negro, multiply y la mezcla normal dan el mismo píxel, y la mezcla obliga a recomponer en cada frame del canvas.                                |
+| ✅ Criterio ≥ 55 fps y p95 ≤ 20 ms con CPU 4×                            | Es medible y repetible en Playwright, y una CPU 4× aproxima un móvil de gama media.                                                                          |
+| ✅ Regla de rendimiento en `CLAUDE.md` y en la plantilla de `/game-spec` | Evita que el próximo juego vuelva a meter `shadowBlur` por entidad.                                                                                          |
+| ❌ Reducir o quitar el glow y las scanlines en `pointer: coarse`         | El usuario quiere el mismo aspecto a simple vista. Queda como último recurso en un spec aparte si algún juego no llegara al objetivo.                        |
+| ❌ Bajar la resolución interna del canvas en móvil                       | Cambia el aspecto (se pierde nitidez).                                                                                                                       |
+| ❌ OffscreenCanvas en un Worker / WebGL                                  | Es mucha complejidad para un problema que se resuelve con caché en canvas 2D. Cambiaría la arquitectura de los motores.                                      |
+| ❌ Medidor solo en desarrollo                                            | No permite medir el móvil real contra producción.                                                                                                            |
+| ❌ Tabla de resultados dentro del spec                                   | Se quedaría congelada. `references/performance.md` es una matriz viva que sirve de baseline para los juegos futuros.                                         |
 
 ---
 

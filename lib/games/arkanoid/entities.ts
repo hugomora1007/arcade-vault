@@ -14,6 +14,7 @@ import {
   SPRITES,
   W,
 } from "./constants";
+import { createGlowSprite, type SpriteCache } from "@/lib/games/render-cache";
 import type { ArkanoidPalette } from "./skins";
 import type { BlockColor, LevelDef, SpriteFrame } from "./types";
 export interface Rect {
@@ -137,19 +138,61 @@ export function drawExplosion(
     exp.h,
   );
 }
-export function drawPaddle(
+/**
+ * Capa de fondo + ladrillos vivos (SPEC 13). Los ladrillos solo cambian al
+ * romperse uno, al cargar un nivel o al cambiar de skin: se repinta entonces
+ * y en el frame se copia con un solo drawImage.
+ */
+export function paintBlocksLayer(
+  layer: HTMLCanvasElement,
+  img: CanvasImageSource,
+  blocks: readonly Block[],
+  palette: ArkanoidPalette,
+): void {
+  const ctx = layer.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = palette.background;
+  ctx.fillRect(0, 0, layer.width, layer.height);
+  for (const block of blocks) {
+    if (block.alive) drawBlock(ctx, img, block);
+  }
+}
+/**
+ * Pala con el glow del skin, pre-renderizada desde el spritesheet teñido.
+ * La caché se vacía cuando cambia el spritesheet (`setSkin`).
+ */
+export function drawGlowPaddle(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   img: CanvasImageSource,
   paddle: Paddle,
+  palette: ArkanoidPalette,
 ): void {
-  drawSprite(ctx, img, "paddle", paddle.x, paddle.y, paddle.w, paddle.h);
+  const { w, h } = paddle;
+  const s = cache.get(`paddle:${w}x${h}`, () =>
+    createGlowSprite(w, h, palette.glow, (c) => {
+      c.shadowColor = palette.paddleGlow;
+      drawSprite(c, img, "paddle", 0, 0, w, h);
+    }),
+  );
+  ctx.drawImage(s.canvas, paddle.x + s.ox, paddle.y + s.oy);
 }
-export function drawBall(
+/** Pelota con el glow del skin, pre-renderizada como la pala. */
+export function drawGlowBall(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   img: CanvasImageSource,
   ball: Ball,
+  palette: ArkanoidPalette,
 ): void {
-  drawSprite(ctx, img, "ball", ball.x, ball.y, ball.w, ball.h);
+  const { w, h } = ball;
+  const s = cache.get(`ball:${w}x${h}`, () =>
+    createGlowSprite(w, h, palette.glow, (c) => {
+      c.shadowColor = palette.ballGlow;
+      drawSprite(c, img, "ball", 0, 0, w, h);
+    }),
+  );
+  ctx.drawImage(s.canvas, ball.x + s.ox, ball.y + s.oy);
 }
 /** Fin de la banda de un ladrillo en el spritesheet: sprite + 4 frames de explosión. */
 const BAND_END_X = 384;

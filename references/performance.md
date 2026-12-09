@@ -36,12 +36,12 @@ Formato de cada celda: `fps medio / p95 (ms)`. ✅ cumple el objetivo del perfil
 
 | Juego            | Skin      | Antes (2026-12-07) | Después | Estado |
 | ---------------- | --------- | ------------------ | ------- | ------ |
-| `asteroides`     | `clasico` | 57.1 / 17.0 ✅     | —       | —      |
-| `asteroides`     | `retro`   | 56.6 / 16.9 ✅     | —       | —      |
+| `asteroides` | `clasico` | 57.1 / 17.0 ✅ | 57.7 / 16.9 (paso 8) | ✅ |
+| `asteroides` | `retro` | 56.6 / 16.9 ✅ | 57.2 / 16.8 (paso 8) | ✅ |
 | `tetris` | `clasico` | 56.5 / 16.9 ✅ | 56.4 / 17.0 (paso 6) | ✅ |
 | `tetris` | `retro` | 55.3 / 33.2 ❌ | 57.8 / 16.9 (paso 6) | ✅ |
-| `arkanoid`       | `clasico` | 46.2 / 33.4 ❌     | —       | —      |
-| `arkanoid`       | `retro`   | 44.5 / 33.4 ❌     | —       | —      |
+| `arkanoid` | `clasico` | 46.2 / 33.4 ❌ | 56.7 / 16.9 (paso 9) | ✅ |
+| `arkanoid` | `retro` | 44.5 / 33.4 ❌ | 56.7 / 16.8 (paso 9) | ✅ |
 | `snake` | `clasico` | 54.7 / 33.3 ❌ | 58.0 / 16.9 (paso 7) | ✅ |
 | `snake` | `retro` | 51.2 / 33.4 ❌ | 57.1 / 16.9 (paso 7) | ✅ |
 | `circuit-runner` | `clasico` | 54.7 / 33.2 ❌     | 57.4 / 16.8 (paso 5) | ✅ |
@@ -51,12 +51,12 @@ Formato de cada celda: `fps medio / p95 (ms)`. ✅ cumple el objetivo del perfil
 
 | Juego            | Skin      | Antes (2026-12-07) | Después | Estado |
 | ---------------- | --------- | ------------------ | ------- | ------ |
-| `asteroides`     | `clasico` | 60.0 / 16.8 ✅     | —       | —      |
-| `asteroides`     | `retro`   | 60.0 / 16.8 ✅     | —       | —      |
+| `asteroides` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 8) | ✅ |
+| `asteroides` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 8) | ✅ |
 | `tetris` | `clasico` | 59.9 / 16.8 ✅ | 60.0 / 16.9 (paso 6) | ✅ |
 | `tetris` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 6) | ✅ |
-| `arkanoid`       | `clasico` | 60.0 / 16.8 ✅     | —       | —      |
-| `arkanoid`       | `retro`   | 60.0 / 16.8 ✅     | —       | —      |
+| `arkanoid` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 9) | ✅ |
+| `arkanoid` | `retro` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 9) | ✅ |
 | `snake` | `clasico` | 60.0 / 16.8 ✅ | 60.0 / 16.8 (paso 7) | ✅ |
 | `snake` | `retro` | 59.9 / 16.8 ✅ | 59.9 / 16.8 (paso 7) | ✅ |
 | `circuit-runner` | `clasico` | 51.8 / 17.3 ❌     | 60.0 / 16.8 (paso 5) | ✅ |
@@ -94,6 +94,25 @@ Las cifras «después» con «(paso N)» son mediciones intermedias tomadas al t
   - **Resultado:** móvil de 54.7 → 58.0 fps (`clasico`) y de 51.2 → 57.1 fps (`retro`), con p95 de unos 33 → 16.9 ms. Escritorio sigue a 60.
   - **Medición con la máquina cargada:** la primera medición salió con la CPU al 100 % (un `find /` de otra sesión, antivirus y apps abiertas) y dio cifras peores que el «antes» también en Asteroides, que no había cambiado. Se descartó. Tras liberar la máquina, Asteroides volvió a 58.1 / 16.8 (control) y se repitió Snake.
   - **Repetición atípica:** una de las 3 de `retro` en móvil dio 52.0 / 33.3. La mediana queda en 57.1 / 16.9.
+- **Asteroides (paso 8, 2026-12-08):**
+  - **Sprites con glow** (dibujados con `translate`/`rotate` + `drawImage`):
+    - Uno por asteroide (`ast:<id>`), que se libera al destruirlo.
+    - Nave y llama del propulsor (un sprite por longitud entera, de 6 a 14 px).
+    - Power-up, escalado con el pulso.
+    - Bala.
+  - **Scanlines** en una capa. `applyGlow` ya no existe.
+  - **Partículas:** se dejan como estaban (líneas de 1 px sin glow, con alfa variable). Decidido el 2026-12-08 y anotado en el paso 8 de la spec.
+  - **Resultado:** ya cumplía. Móvil de 57.1 → 57.7 (`clasico`) y de 56.6 → 57.2 (`retro`); escritorio a 60.
+  - **Control de la tanda:** Tetris en móvil, 58.1 / 57.7.
+- **Arkanoid (paso 9, 2026-12-08):**
+  - **Sprites con glow** de pala y pelota, generados desde el spritesheet teñido. **Scanlines** en una capa.
+  - **Solo con eso no llegaba:** 52.9 / 33.3 (`clasico`) y 54.8 / 33.2 (`retro`), con Tetris de control a 58.0 / 57.6.
+  - **Perfil de CPU (móvil):**
+    - Arkanoid: 7 % de tiempo libre y 16 % en `drawImage`.
+    - Tetris: 28 % de tiempo libre y 9 % en `drawImage`.
+    - Causa: los 60 ladrillos se reescalaban desde el spritesheet (32×16 → 64×24) en cada frame.
+  - **Capa de ladrillos** (fondo + ladrillos vivos): se repinta solo al romper un ladrillo, al cargar un nivel o al cambiar de skin o de spritesheet. Las explosiones se siguen pintando encima en cada frame. Añadida con el visto bueno del usuario y anotada en el paso 9 de la spec.
+  - **Resultado:** móvil de 46.2 → 56.7 (`clasico`) y de 44.5 → 56.7 (`retro`), p95 de 33 → 17 ms; escritorio a 60.
 - **Comprobación de la máquina:** antes de cada tanda conviene medir un juego que no se haya tocado como control. Si se aleja más de ±1.5 fps de su «antes», la máquina está cargada y la tanda no vale.
 
 ## Notas del «antes» (2026-12-07)
