@@ -21,11 +21,12 @@ import {
 import {
   bitPose,
   buildLanes,
+  createBoardLayer,
+  createScanlineLayer,
   drawBit,
-  drawBoard,
   drawEnergy,
+  drawFilledPorts,
   drawLanes,
-  drawPorts,
   getSupport,
   hitsTraffic,
   isBusRow,
@@ -34,6 +35,7 @@ import {
   portAt,
 } from "./entities";
 import type { GameAction } from "@/lib/games/registry";
+import { SpriteCache } from "@/lib/games/render-cache";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import { SKINS } from "./skins";
 import type {
@@ -119,6 +121,18 @@ export function createCircuitRunnerEngine(
   let lastSnapshot: CircuitSnapshot | null = null;
   /** Paleta activa; `setSkin` la cambia en caliente. */
   let palette: CircuitPalette = SKINS[skin];
+
+  // ── Caché de dibujo (SPEC 13): sin shadowBlur ni tablero redibujado en el frame
+  const sprites = new SpriteCache();
+  let boardLayer: HTMLCanvasElement;
+  let scanlineLayer: HTMLCanvasElement | null;
+  /** Regenera las capas y vacía los sprites; al crear el motor y en `setSkin`. */
+  function buildCaches(): void {
+    sprites.clear();
+    boardLayer = createBoardLayer(palette);
+    scanlineLayer = palette.scanlines ? createScanlineLayer(palette) : null;
+  }
+  buildCaches();
 
   // ── Emisión hacia React ────────────────────────────────────────────────────
   function emit(): void {
@@ -301,20 +315,12 @@ export function createCircuitRunnerEngine(
   function draw(): void {
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
-    drawBoard(ctx, palette);
-    drawPorts(ctx, palette, ports);
-    drawLanes(ctx, palette, lanes, clock);
-    drawBit(ctx, palette, bit, deadFlash);
+    ctx.drawImage(boardLayer, 0, 0);
+    drawFilledPorts(ctx, palette, ports);
+    drawLanes(ctx, sprites, palette, lanes, clock);
+    drawBit(ctx, sprites, palette, bit, deadFlash);
     drawEnergy(ctx, palette, energy / energyFor(level));
-    if (palette.scanlines) drawScanlines(ctx);
-  }
-
-  /** Scanlines tenues de monitor CRT (skin retro). */
-  function drawScanlines(c: CanvasRenderingContext2D): void {
-    c.save();
-    c.fillStyle = palette.scanlineColor;
-    for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
-    c.restore();
+    if (scanlineLayer) ctx.drawImage(scanlineLayer, 0, 0);
   }
 
   // ── Input ──────────────────────────────────────────────────────────────────
@@ -411,6 +417,7 @@ export function createCircuitRunnerEngine(
     setSkin(next) {
       // Solo cambia la paleta: el estado de la partida no se toca.
       palette = SKINS[next];
+      buildCaches();
       if (!destroyed) draw();
     },
     destroy() {

@@ -1,4 +1,9 @@
 import { H, POWERUP_TTL, RADII, SPEEDS, TRIPLE_SPREAD, W } from "./constants";
+import {
+  createGlowSprite,
+  type Sprite,
+  type SpriteCache,
+} from "@/lib/games/render-cache";
 import type { AsteroidsPalette } from "./skins";
 // ── Utils ────────────────────────────────────────────────────────────────────
 export const wrap = (v: number, max: number): number => ((v % max) + max) % max;
@@ -11,15 +16,42 @@ export const rand = (min: number, max: number): number =>
 export const randInt = (min: number, max: number): number =>
   Math.floor(rand(min, max + 1));
 export type AsteroidSize = 1 | 2 | 3;
-/** Aplica el glow del skin (usar siempre entre ctx.save() y ctx.restore()). */
-function applyGlow(
-  ctx: CanvasRenderingContext2D,
+/** `shadowBlur` del skin, con el tope de 20 px. */
+const glowOf = (palette: AsteroidsPalette): number =>
+  Math.max(0, Math.min(palette.glow, 20));
+/**
+ * Sprite con el glow del skin para una figura vectorial centrada en el origen.
+ * `box` es la semianchura/semialtura de la caja lógica (con margen para el
+ * trazo); `paint` dibuja en coordenadas de la entidad. Pintar con `blitAt`.
+ */
+function vectorSprite(
+  boxX: number,
+  boxY: number,
   color: string,
   palette: AsteroidsPalette,
-): void {
-  if (palette.glow <= 0) return;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = Math.min(palette.glow, 20);
+  paint: (ctx: CanvasRenderingContext2D) => void,
+): Sprite {
+  const s = createGlowSprite(boxX * 2, boxY * 2, glowOf(palette), (c) => {
+    c.shadowColor = color;
+    c.translate(boxX, boxY);
+    paint(c);
+  });
+  // ox/oy pasan a ser relativos al centro de la entidad.
+  return { canvas: s.canvas, ox: s.ox - boxX, oy: s.oy - boxY };
+}
+/** Dibuja un sprite centrado en el origen actual (tras translate/rotate). */
+function blitAt(ctx: CanvasRenderingContext2D, s: Sprite, scale = 1): void {
+  if (scale === 1) {
+    ctx.drawImage(s.canvas, s.ox, s.oy);
+    return;
+  }
+  ctx.drawImage(
+    s.canvas,
+    s.ox * scale,
+    s.oy * scale,
+    s.canvas.width * scale,
+    s.canvas.height * scale,
+  );
 }
 // ── Bullet ───────────────────────────────────────────────────────────────────
 export class Bullet {
@@ -43,18 +75,28 @@ export class Bullet {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
-  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette): void {
-    ctx.save();
-    applyGlow(ctx, palette.bullet, palette);
-    ctx.fillStyle = palette.bullet;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  draw(
+    ctx: CanvasRenderingContext2D,
+    cache: SpriteCache,
+    palette: AsteroidsPalette,
+  ): void {
+    const r = this.radius;
+    const s = cache.get(`bullet:${r}`, () =>
+      vectorSprite(r + 1, r + 1, palette.bullet, palette, (c) => {
+        c.fillStyle = palette.bullet;
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.fill();
+      }),
+    );
+    ctx.drawImage(s.canvas, this.x + s.ox, this.y + s.oy);
   }
 }
 // ── Asteroid ─────────────────────────────────────────────────────────────────
+/** Id único por asteroide: clave de su sprite (la forma es fija). */
+let nextAsteroidId = 0;
 export class Asteroid {
+  readonly id = nextAsteroidId++;
   x: number;
   y: number;
   size: AsteroidSize;
@@ -97,20 +139,33 @@ export class Asteroid {
       new Asteroid(this.x, this.y, next),
     ];
   }
-  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette): void {
+  /** Clave de su sprite en la caché del motor; se libera al destruirlo. */
+  get spriteKey(): string {
+    return `ast:${this.id}`;
+  }
+  draw(
+    ctx: CanvasRenderingContext2D,
+    cache: SpriteCache,
+    palette: AsteroidsPalette,
+  ): void {
+    const box = this.radius + 2;
+    const s = cache.get(this.spriteKey, () =>
+      vectorSprite(box, box, palette.asteroid, palette, (c) => {
+        c.strokeStyle = palette.asteroid;
+        c.lineWidth = 1.5;
+        c.lineJoin = "round";
+        c.beginPath();
+        c.moveTo(this.verts[0][0], this.verts[0][1]);
+        for (let i = 1; i < this.verts.length; i++)
+          c.lineTo(this.verts[i][0], this.verts[i][1]);
+        c.closePath();
+        c.stroke();
+      }),
+    );
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    applyGlow(ctx, palette.asteroid, palette);
-    ctx.strokeStyle = palette.asteroid;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(this.verts[0][0], this.verts[0][1]);
-    for (let i = 1; i < this.verts.length; i++)
-      ctx.lineTo(this.verts[i][0], this.verts[i][1]);
-    ctx.closePath();
-    ctx.stroke();
+    blitAt(ctx, s);
     ctx.restore();
   }
 }
@@ -137,17 +192,26 @@ export class PowerUp {
     this.ttl -= dt;
     if (this.ttl <= 0) this.dead = true;
   }
-  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette): void {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    cache: SpriteCache,
+    palette: AsteroidsPalette,
+  ): void {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
+    // Sprite al tamaño máximo del pulso; se escala con drawImage.
+    const r = this.radius;
+    const s = cache.get(`powerup:${r}`, () =>
+      vectorSprite(r + 2, r + 2, palette.powerUp, palette, (c) => {
+        c.strokeStyle = palette.powerUp;
+        c.lineWidth = 2;
+        c.strokeRect(-r, -r, r * 2, r * 2);
+      }),
+    );
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    applyGlow(ctx, palette.powerUp, palette);
-    ctx.strokeStyle = palette.powerUp;
-    ctx.lineWidth = 2;
-    const r = this.radius * pulse;
-    ctx.strokeRect(-r, -r, r * 2, r * 2);
+    blitAt(ctx, s, pulse);
     ctx.restore();
     ctx.save();
     ctx.fillStyle = palette.powerUpText;
@@ -225,35 +289,51 @@ export class Ship {
     }
     return [new Bullet(ox, oy, this.angle)];
   }
-  draw(ctx: CanvasRenderingContext2D, palette: AsteroidsPalette): void {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    cache: SpriteCache,
+    palette: AsteroidsPalette,
+  ): void {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
       return;
+    // Silueta clásica: triángulo con muesca trasera. Caja simétrica que cubre
+    // de la nariz (x = 20) al ala (x = -12) con margen para el trazo.
+    const hull = cache.get("ship", () =>
+      vectorSprite(22, 11, palette.ship, palette, (c) => {
+        c.strokeStyle = palette.ship;
+        c.lineWidth = 1.5;
+        c.lineJoin = "round";
+        c.beginPath();
+        c.moveTo(20, 0); // nariz
+        c.lineTo(-12, -9); // ala izquierda
+        c.lineTo(-7, 0); // muesca trasera
+        c.lineTo(-12, 9); // ala derecha
+        c.closePath();
+        c.stroke();
+      }),
+    );
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    applyGlow(ctx, palette.ship, palette);
-    ctx.strokeStyle = palette.ship;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    // Silueta clásica: triángulo con muesca trasera
-    ctx.beginPath();
-    ctx.moveTo(20, 0); // nariz
-    ctx.lineTo(-12, -9); // ala izquierda
-    ctx.lineTo(-7, 0); // muesca trasera
-    ctx.lineTo(-12, 9); // ala derecha
-    ctx.closePath();
-    ctx.stroke();
-    // Llama del propulsor
+    blitAt(ctx, hull);
+    // Llama del propulsor: un sprite por longitud entera (6..14 px).
     if (this.thrusting && Math.random() > 0.35) {
-      ctx.beginPath();
-      ctx.moveTo(-8, -4);
-      ctx.lineTo(-8 - rand(6, 14), 0);
-      ctx.lineTo(-8, 4);
-      ctx.strokeStyle = palette.thrust;
-      if (palette.glow > 0) ctx.shadowColor = palette.thrust;
-      ctx.stroke();
+      const len = Math.round(rand(6, 14));
+      const flame = cache.get(`flame:${len}`, () =>
+        vectorSprite(8 + len + 2, 6, palette.thrust, palette, (c) => {
+          c.strokeStyle = palette.thrust;
+          c.lineWidth = 1.5;
+          c.lineJoin = "round";
+          c.beginPath();
+          c.moveTo(-8, -4);
+          c.lineTo(-8 - len, 0);
+          c.lineTo(-8, 4);
+          c.stroke();
+        }),
+      );
+      blitAt(ctx, flame);
     }
     ctx.restore();
   }

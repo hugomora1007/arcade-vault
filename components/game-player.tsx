@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { saveScore } from "@/app/juegos/[id]/jugar/actions";
 import type { Game } from "@/lib/games";
 import TouchPad, { useBlockTouchGestures } from "@/components/touch-pad";
+import FpsMeter from "@/components/fps-meter";
 import {
   REAL_GAMES,
   type GameAction,
@@ -89,6 +90,25 @@ export default function GamePlayer({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo existe en cliente
     if (stored !== DEFAULT_SKIN) setSkin(stored);
   }, [hasSkins, game.id]);
+  // Medidor de FPS: solo con `?fps=1`, leído en cliente (sin useSearchParams).
+  const [showFps, setShowFps] = useState(false);
+  useEffect(() => {
+    const fps = new URLSearchParams(window.location.search).get("fps") === "1";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo se lee en cliente
+    if (fps) setShowFps(true);
+  }, []);
+  // Fase jugando: sin pausa, sin fin y, en los juegos reales, con el motor en «playing».
+  const playing = !paused && !over && (!isReal || snapshot.phase === "playing");
+  // Mientras se juega, <html data-playing> congela las animaciones decorativas
+  // (SPEC 13). Se quita en pausa, en fin y al desmontar el player.
+  useEffect(() => {
+    if (!playing) return;
+    const root = document.documentElement;
+    root.dataset.playing = "";
+    return () => {
+      delete root.dataset.playing;
+    };
+  }, [playing]);
   const changeSkin = (next: SkinId) => {
     setSkin(next);
     saveSkin(game.id, next);
@@ -335,6 +355,7 @@ export default function GamePlayer({
               </div>
             </div>
           )}
+          {showFps && <FpsMeter active={playing} />}
         </div>
         <div className="crt-bottom">
           <span className="led">SEÑAL OK</span>

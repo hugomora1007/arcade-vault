@@ -227,6 +227,19 @@ a {
   }
 }
 
+/* Partida en marcha (SPEC 13): game-player.tsx pone html[data-playing] solo en
+   fase jugando (sin pausa ni fin). La vista está en el canvas, así que las
+   animaciones decorativas se congelan y el blur del nav pasa a fondo opaco. */
+html[data-playing] .av-bg::before,
+html[data-playing] .flicker,
+html[data-playing] .touch-dpad-gem {
+  animation-play-state: paused;
+}
+html[data-playing] .av-nav {
+  backdrop-filter: none;
+  background: rgb(10, 10, 15);
+}
+
 /* ===== navbar ===== */
 .av-nav {
   position: sticky;
@@ -1247,8 +1260,25 @@ a {
     rgba(0, 0, 0, 0.18) 0 2px,
     transparent 2px 4px
   );
+  /* Sin mix-blend-mode (SPEC 13): con negro, multiply y la mezcla normal dan
+     el mismo píxel, y la mezcla obliga a recomponer en cada frame del canvas. */
   pointer-events: none;
-  mix-blend-mode: multiply;
+}
+/* Medidor de FPS (?fps=1): fuera del canvas y sin eventos. */
+.fps-meter {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 6;
+  padding: 4px 6px;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--green);
+  font-family: var(--pixel);
+  font-size: 8px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
 }
 .crt-screen::before {
   content: "";

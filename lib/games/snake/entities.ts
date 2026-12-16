@@ -6,7 +6,15 @@ import {
   INITIAL_DIRECTION,
   INITIAL_SNAKE,
   ROWS,
+  H,
+  W,
 } from "./constants";
+import {
+  createGlowSprite,
+  createLayer,
+  type Sprite,
+  type SpriteCache,
+} from "@/lib/games/render-cache";
 import type { SnakePalette } from "./skins";
 import type { Cell, Direction } from "./types";
 export const DIR_VECTORS: Record<Direction, Cell> = {
@@ -70,10 +78,7 @@ export interface Fruit {
   /** Clave de `FRUIT_SPRITES`. */
   sprite: string;
 }
-export function drawBoard(
-  ctx: CanvasRenderingContext2D,
-  palette: SnakePalette,
-): void {
+function drawBoard(ctx: CanvasRenderingContext2D, palette: SnakePalette): void {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       ctx.fillStyle = palette.board[(col + row) % 2];
@@ -81,81 +86,146 @@ export function drawBoard(
     }
   }
 }
+/**
+ * Capa estática del tablero (damero). Se crea al arrancar el motor y en
+ * `setSkin`; en el frame solo se copia.
+ */
+export function createBoardLayer(palette: SnakePalette): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => drawBoard(ctx, palette));
+}
+/** Scanlines tenues de monitor CRT (skin retro), cacheadas en una capa. */
+export function createScanlineLayer(palette: SnakePalette): HTMLCanvasElement {
+  return createLayer(W, H, (ctx) => {
+    ctx.fillStyle = palette.scanlineColor;
+    for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+  });
+}
+/**
+ * Sprite de la fruta: disco, anillo con glow y el recorte del atlas ya
+ * filtrado con `palette.fruitFilter`. Uno por tipo de fruta.
+ */
+function fruitSprite(
+  cache: SpriteCache,
+  img: HTMLImageElement,
+  name: string,
+  palette: SnakePalette,
+): Sprite | null {
+  const s = FRUIT_SPRITES[name];
+  if (!s) return null;
+  return cache.get(`fruit:${name}`, () =>
+    createGlowSprite(CELL, CELL, palette.glow, (c) => {
+      // Disco con anillo: la fruta se localiza aunque su sprite sea oscuro.
+      const r = CELL / 2;
+      c.save();
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.arc(r, r, r - 2, 0, Math.PI * 2);
+      c.fillStyle = palette.fruitHalo;
+      c.fill();
+      c.restore();
+      c.shadowColor = palette.fruitRing;
+      c.lineWidth = 2;
+      c.strokeStyle = palette.fruitRing;
+      c.stroke();
+      c.shadowBlur = 0;
+      const dh = FRUIT_DRAW_H;
+      const dw = (s.w / s.h) * dh;
+      c.imageSmoothingEnabled = true;
+      c.filter = palette.fruitFilter;
+      c.drawImage(
+        img,
+        s.x,
+        s.y,
+        s.w,
+        s.h,
+        (CELL - dw) / 2,
+        (CELL - dh) / 2,
+        dw,
+        dh,
+      );
+    }),
+  );
+}
 export function drawFruit(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   img: HTMLImageElement,
   fruit: Fruit,
   palette: SnakePalette,
 ): void {
-  const s = FRUIT_SPRITES[fruit.sprite];
+  const s = fruitSprite(cache, img, fruit.sprite, palette);
   if (!s) return;
-  ctx.save();
-  // Disco con anillo: la fruta se localiza aunque su sprite sea oscuro.
-  const cx = fruit.cell.col * CELL + CELL / 2;
-  const cy = fruit.cell.row * CELL + CELL / 2;
-  ctx.beginPath();
-  ctx.arc(cx, cy, CELL / 2 - 2, 0, Math.PI * 2);
-  ctx.fillStyle = palette.fruitHalo;
-  ctx.fill();
-  ctx.shadowColor = palette.fruitRing;
-  ctx.shadowBlur = palette.glow;
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = palette.fruitRing;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  const dh = FRUIT_DRAW_H;
-  const dw = (s.w / s.h) * dh;
-  const dx = fruit.cell.col * CELL + (CELL - dw) / 2;
-  const dy = fruit.cell.row * CELL + (CELL - dh) / 2;
-  ctx.imageSmoothingEnabled = true;
-  ctx.filter = palette.fruitFilter;
-  ctx.drawImage(img, s.x, s.y, s.w, s.h, dx, dy, dw, dh);
-  ctx.restore();
+  const x = fruit.cell.col * CELL;
+  const y = fruit.cell.row * CELL;
+  ctx.drawImage(s.canvas, x + s.ox, y + s.oy);
+}
+/** Margen de cada segmento dentro de su casilla. */
+const INSET = 3;
+const SEG = CELL - INSET * 2;
+/** Segmento redondeado con glow (`body` o `head`). */
+function segmentSprite(
+  cache: SpriteCache,
+  color: string,
+  key: "body" | "head",
+  palette: SnakePalette,
+): Sprite {
+  return cache.get(`seg:${key}`, () =>
+    createGlowSprite(SEG, SEG, palette.glow, (c) => {
+      c.shadowColor = color;
+      c.fillStyle = color;
+      c.beginPath();
+      c.roundRect(0, 0, SEG, SEG, 10);
+      c.fill();
+    }),
+  );
+}
+/** Conector con glow entre dos segmentos: horizontal (CELL×SEG) o vertical. */
+function connectorSprite(
+  cache: SpriteCache,
+  horizontal: boolean,
+  palette: SnakePalette,
+): Sprite {
+  const w = horizontal ? CELL : SEG;
+  const h = horizontal ? SEG : CELL;
+  return cache.get(horizontal ? "conn:h" : "conn:v", () =>
+    createGlowSprite(w, h, palette.glow, (c) => {
+      c.shadowColor = palette.body;
+      c.fillStyle = palette.body;
+      c.fillRect(0, 0, w, h);
+    }),
+  );
 }
 export function drawSnake(
   ctx: CanvasRenderingContext2D,
+  cache: SpriteCache,
   snake: Snake,
   palette: SnakePalette,
 ): void {
-  const inset = 3;
-  const size = CELL - inset * 2;
-  ctx.save();
-  ctx.shadowColor = palette.body;
-  ctx.shadowBlur = palette.glow;
-  ctx.fillStyle = palette.body;
+  const body = segmentSprite(cache, palette.body, "body", palette);
   for (let i = 0; i < snake.segments.length; i++) {
     const seg = snake.segments[i];
-    const x = seg.col * CELL + inset;
-    const y = seg.row * CELL + inset;
-    ctx.beginPath();
-    ctx.roundRect(x, y, size, size, 10);
-    ctx.fill();
+    const x = seg.col * CELL + INSET;
+    const y = seg.row * CELL + INSET;
+    ctx.drawImage(body.canvas, x + body.ox, y + body.oy);
     // Conector con el segmento anterior para que el cuerpo sea continuo.
     if (i > 0) {
       const prev = snake.segments[i - 1];
-      const px = prev.col * CELL + inset;
-      const py = prev.row * CELL + inset;
-      ctx.fillRect(
-        Math.min(x, px) + (prev.col === seg.col ? 0 : size / 2),
-        Math.min(y, py) + (prev.row === seg.row ? 0 : size / 2),
-        prev.col === seg.col ? size : Math.abs(px - x),
-        prev.row === seg.row ? size : Math.abs(py - y),
-      );
+      const px = prev.col * CELL + INSET;
+      const py = prev.row * CELL + INSET;
+      const horizontal = prev.row === seg.row;
+      const conn = connectorSprite(cache, horizontal, palette);
+      const cx = Math.min(x, px) + (prev.col === seg.col ? 0 : SEG / 2);
+      const cy = Math.min(y, py) + (prev.row === seg.row ? 0 : SEG / 2);
+      ctx.drawImage(conn.canvas, cx + conn.ox, cy + conn.oy);
     }
   }
   // Cabeza encima del cuerpo con su propio color (en clásico coincide).
-  ctx.shadowColor = palette.head;
-  ctx.fillStyle = palette.head;
-  ctx.beginPath();
-  ctx.roundRect(
-    snake.head.col * CELL + inset,
-    snake.head.row * CELL + inset,
-    size,
-    size,
-    10,
+  const head = segmentSprite(cache, palette.head, "head", palette);
+  ctx.drawImage(
+    head.canvas,
+    snake.head.col * CELL + INSET + head.ox,
+    snake.head.row * CELL + INSET + head.oy,
   );
-  ctx.fill();
-  ctx.restore();
   drawEyes(ctx, snake, palette);
 }
 function drawEyes(
