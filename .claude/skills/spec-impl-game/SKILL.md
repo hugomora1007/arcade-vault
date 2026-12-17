@@ -1,12 +1,12 @@
 ---
 name: spec-impl-game
-description: Implementa un spec de juego aprobado igual que /spec-impl (mismas fases, rama spec-NN-slug, pasos con pausas) y, al terminar, lanza de uno en uno el agente skin-designer y después el agente mobile-porter sobre el juego recién implementado, con confirmación antes de cada uno.
+description: Implementa un spec de juego aprobado igual que /spec-impl (mismas fases, rama spec-NN-slug, pasos con pausas) y, al terminar, lanza de uno en uno los agentes skin-designer, mobile-porter y game-performance-booster sobre el juego recién implementado, con confirmación antes de cada uno.
 disable-model-invocation: true
 argument-hint: <NN-spec-name>
 allowed-tools: Read, Glob, Grep, Edit, Write, AskUserQuestion, Agent, Bash(git status:*), Bash(git branch:*), Bash(git checkout:*), Bash(git log:*), Bash(git diff:*), Bash(git stash:*), Bash(cat:*), Bash(ls:*), Bash(npm run lint:*), Bash(npm run dev:*), Bash(curl:*)
 ---
 
-# /spec-impl-game — Implementar un spec de juego + skins + móvil
+# /spec-impl-game — Implementar un spec de juego + skins + móvil + rendimiento
 
 ## Session context
 
@@ -29,7 +29,7 @@ Juegos reales existentes (`lib/games/`):
 
 ## Instrucciones
 
-Este comando es **`/spec-impl` + dos agentes al final**. Responde en español. Sigue las fases en orden estricto y **no avances si la anterior no terminó bien**.
+Este comando es **`/spec-impl` + tres agentes al final**. Responde en español. Sigue las fases en orden estricto y **no avances si la anterior no terminó bien**.
 
 ---
 
@@ -47,7 +47,7 @@ Este comando es **`/spec-impl` + dos agentes al final**. Responde en español. S
 
 1. Determina el `id` del juego: la clave nueva en `REAL_GAMES` de `lib/games/registry.ts` (coincide con el slug de la migración `supabase/migrations/*_add_game_<slug>.sql`). Compruébalo leyendo el registro. Si el juego no quedó registrado, para y explica por qué: los agentes solo trabajan con juegos de `REAL_GAMES`.
 2. Ejecuta `npm run lint`. Si falla, muestra los errores y corrígelos (dentro del alcance del spec) antes de seguir.
-3. Comprueba el servidor de desarrollo con `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health`. Si no responde, arráncalo con `npm run dev` **en segundo plano** y vuelve a comprobarlo. Los agentes usan Playwright contra `localhost:3000`.
+3. Comprueba el servidor de desarrollo con `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health`. Si no responde, arráncalo con `npm run dev` **en segundo plano** y vuelve a comprobarlo. `skin-designer` y `mobile-porter` usan Playwright contra `localhost:3000`; `game-performance-booster` levanta su propio build de producción en `:3100`.
 4. Muestra:
 
    ```
@@ -98,10 +98,33 @@ Los agentes se lanzan **uno después del otro, nunca en paralelo**. En esta fase
    - Que **no haga commits** ni cambie de rama.
 2. **Espera a que termine.** Si devuelve una pregunta, trasládasela al usuario y relánzalo con la respuesta.
 3. Resume su informe (viewports revisados, overflow, objetivos táctiles, errores de consola, decisiones «pendiente de revisar», capturas en `.playwright-mcp/mobile/`) y muestra `git diff --stat`.
+4. Pregunta:
+
+   ```
+   mobile-porter ha terminado. Revisa el diff del móvil.
+   ¿Lanzo game-performance-booster para <id>?
+   ```
+
+   Espera confirmación explícita.
+
+---
+
+### Fase 8 — Agente `game-performance-booster`
+
+1. Lanza el agente con `subagent_type: "game-performance-booster"` y un prompt que incluya, como mínimo:
+   - Juego objetivo explícito: `<id>` (para que no devuelva la lista de juegos).
+   - Que es un juego recién implementado (`specs/NN-slug.md`) con los skins y la revisión móvil ya aplicados.
+   - Que mida contra el **build de producción** en `http://localhost:3100` (`npm run build && npx next start -p 3100`), no contra el servidor de desarrollo de `:3000`, siguiendo el protocolo de `references/performance.md`.
+   - Que **no haga commits** ni cambie de rama.
+2. **Espera a que termine.** Si devuelve una pregunta, trasládasela al usuario y relánzalo con la respuesta.
+3. Resume su informe (tabla antes → después por perfil y skin, anti-patrones encontrados y arreglados, decisiones «pendiente de revisar», capturas en `.playwright-mcp/perf/`, lo que propone como spec aparte) y muestra `git diff --stat`.
 4. Mensaje final:
 
    ```
-   ✅ Spec implementado + skins + revisión móvil.
+   ✅ Spec implementado + skins + revisión móvil + rendimiento.
+
+   Pendiente: prueba en un móvil real con ?fps=1 sobre el build de
+   producción y apúntala en references/performance.md.
 
    Siguiente paso: verifica uno a uno los criterios de aceptación del spec.
    Si todos pasan, actualiza references/implemented-games.md si procede,
@@ -126,7 +149,10 @@ Los agentes se lanzan **uno después del otro, nunca en paralelo**. En esta fase
   Fase 6     →  skin-designer (juego <id>) → espera → resumen + diff
                 Pregunta: ¿Lanzo mobile-porter?
   Fase 7     →  mobile-porter (/juegos/<id>/jugar) → espera → resumen + diff
-                Recuerda verificar criterios, marcar "Implementado" y commit
+                Pregunta: ¿Lanzo game-performance-booster?
+  Fase 8     →  game-performance-booster (<id>, build en :3100) → espera
+                → resumen + diff
+                Recuerda prueba en móvil real, verificar criterios, marcar "Implementado" y commit
 
 /spec-impl-game 11  (estado: Implementado)
 

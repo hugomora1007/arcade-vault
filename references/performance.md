@@ -117,6 +117,16 @@ Las cifras «después» son las de la tanda final del paso 10 (2026-12-08): los 
     - Causa: los 60 ladrillos se reescalaban desde el spritesheet (32×16 → 64×24) en cada frame.
   - **Capa de ladrillos** (fondo + ladrillos vivos): se repinta solo al romper un ladrillo, al cargar un nivel o al cambiar de skin o de spritesheet. Las explosiones se siguen pintando encima en cada frame. Añadida con el visto bueno del usuario y anotada en el paso 9 de la spec.
   - **Resultado:** móvil de 46.2 → 56.7 (`clasico`) y de 44.5 → 56.7 (`retro`), p95 de 33 → 17 ms; escritorio a 60.
+- **Snake (revisión de `game-performance-booster`, solo auditar, 2026-12-15):**
+  - **Auditoría estática:** sin anti-patrones. `shadowBlur`, `shadowColor` y `ctx.filter` solo aparecen dentro de los callbacks de `createGlowSprite`. El damero y las scanlines están en capas, y `setSkin` vacía los sprites y regenera las capas. Las claves son fijas (`seg:*`, `conn:*`, `fruit:<nombre>`, como mucho 26), así que no hay fugas.
+  - **Medición (build de producción, mismo protocolo):**
+    - Móvil, primera tanda: 56.2 / 16.9 (`clasico`) y 56.9 / 16.9 (`retro`).
+    - Móvil, segunda tanda: 55.2 / 16.9 y 55.4 / 16.9.
+    - Escritorio: 60.0 / 16.8 en los dos skins.
+    - Cumple, pero en móvil queda 1–2.5 fps por debajo de la tanda del 2026-12-08.
+  - **Control (Tetris móvil `clasico`):** 58.2 antes de la primera tanda y 57.0 antes de la segunda. La matriz da 57.9, así que las dos tandas valen, aunque la segunda con la máquina algo más cargada. Ninguna repetición descartada.
+  - **Perfil de CPU (móvil `clasico`, 6 s):** Snake tiene un 42 % de tiempo libre y un 9 % en `drawImage`; Tetris, un 32 % y un 11 %. El JS del motor no es el cuello de botella; la diferencia con la tanda anterior parece ruido de la máquina o de composición.
+  - **Sin cambios de código** (no se pidió corregir). Las filas de las tablas se mantienen con las cifras de SPEC 13.
 - **Comprobación de la máquina:** antes de cada tanda conviene medir un juego que no se haya tocado como control. Si se aleja más de ±1.5 fps de su «antes», la máquina está cargada y la tanda no vale.
 
 ## Notas del «antes» (2026-12-07)
